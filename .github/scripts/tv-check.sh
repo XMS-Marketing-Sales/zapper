@@ -120,9 +120,11 @@ key DPAD_CENTER; sleep 10
 shot 8d-confirm
 adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
 adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | sort -u || true
-key DPAD_CENTER; sleep 12
+# The installer starts on Cancel.
+key DPAD_LEFT; key DPAD_CENTER; sleep 12
 shot 8e-updated
 echo "After the update: $(version), expected $GITHUB_RUN_NUMBER"
+[ "$(version)" = "versionCode=$GITHUB_RUN_NUMBER" ]
 kill $server
 adb shell am force-stop $PKG
 adb install -r zapper.apk
