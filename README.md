@@ -31,4 +31,5 @@ their broadcasters; this project is not affiliated with them.
 ## Release
 
 Every push to `main` builds and signs the APK and tries it on a TV emulator. To publish one of those
-builds, run the Release workflow with its run id and a new version tag such as `v1.0`.
+builds, push a version tag such as `v1.0` on its commit and run the Release workflow with the run id
+and that tag.
