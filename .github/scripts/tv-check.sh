@@ -51,9 +51,9 @@ adb shell settings put secure accessibility_enabled 1
 sleep 3
 adb shell am start -W -a android.settings.SETTINGS > /dev/null
 sleep 3
-focus | tee /dev/stderr | grep -vq $PKG
+window=$(focus); echo "$window"; [[ $window != *$PKG* ]]
 adb emu event send EV_KEY:KEY_BACK:1; sleep 1; adb emu event send EV_KEY:KEY_BACK:0; sleep 3
-focus | tee /dev/stderr | grep -q $PKG
+window=$(focus); echo "$window"; [[ $window == *$PKG* ]]
 echo "Quick return works"
 
 # Offline start: the stored guide must still be there.
