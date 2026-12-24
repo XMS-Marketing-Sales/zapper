@@ -96,6 +96,32 @@ adb shell settings put secure accessibility_enabled 0
 adb shell settings delete secure enabled_accessibility_services
 adb shell am force-stop $PKG
 
+# Update button: an old copy of the app must offer the newest release and install it.
+version() { adb shell dumpsys package $PKG | grep -m1 -o 'versionCode=[0-9]*'; }
+adb uninstall $PKG
+adb install old.apk
+adb shell am start -W -n $PKG/.MainActivity
+sleep 15
+key DPAD_UP; key DPAD_UP; sleep 1
+shot 8b-update
+key DPAD_CENTER; sleep 10
+shot 8c-installer
+key BACK; sleep 1
+adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow
+adb shell am start -W -n $PKG/.MainActivity
+sleep 3
+key DPAD_CENTER; sleep 10
+shot 8d-confirm
+adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | sort -u || true
+key DPAD_CENTER; sleep 12
+shot 8e-updated
+echo "After the update: $(version)"
+adb shell am force-stop $PKG
+adb install -r zapper.apk
+adb shell am start -W -n $PKG/.MainActivity
+sleep 40
+
 # Offline start: the stored guide must still be there.
 adb shell svc wifi disable || true
 adb shell svc data disable || true

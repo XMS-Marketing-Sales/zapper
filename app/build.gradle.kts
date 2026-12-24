@@ -16,8 +16,8 @@ android {
         applicationId = "be.zapper.tv"
         minSdk = 26
         targetSdk = 35
-        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "1.1.$versionCode"
+        versionCode = (System.getenv("ZAPPER_VERSION_CODE") ?: System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+        versionName = "1.2.$versionCode"
     }
 
     signingConfigs {

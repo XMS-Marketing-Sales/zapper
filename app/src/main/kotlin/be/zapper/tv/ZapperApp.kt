@@ -14,6 +14,7 @@ import java.util.concurrent.TimeUnit
 class ZapperApp : Application() {
     val guide by lazy { GuideRepository(this) }
     val settings by lazy { LinkSettings(this) }
+    val updates by lazy { Updates(this) }
 
     override fun onCreate() {
         super.onCreate()

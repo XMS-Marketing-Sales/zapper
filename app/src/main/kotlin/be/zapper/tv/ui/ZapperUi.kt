@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,13 +29,18 @@ import be.zapper.tv.LinkSettings
 import be.zapper.tv.OpenResult
 import be.zapper.tv.ReturnService
 import be.zapper.tv.StreamTitle
+import be.zapper.tv.Updates
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private enum class Screen { CHANNELS, GUIDE, LINKS, INSTALL, APPS, FILMS }
 
 @Composable
-fun ZapperUi(repository: GuideRepository, settings: LinkSettings, opener: ChannelOpener) {
+fun ZapperUi(repository: GuideRepository, updates: Updates, settings: LinkSettings, opener: ChannelOpener) {
     val state by repository.state.collectAsStateWithLifecycle()
+    val update by updates.available.collectAsStateWithLifecycle()
+    var updating by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -72,6 +78,15 @@ fun ZapperUi(repository: GuideRepository, settings: LinkSettings, opener: Channe
         }
     }
 
+    fun update() {
+        if (updating) return
+        updating = true
+        scope.launch {
+            if (!updates.install()) toast("Bijwerken lukt nu niet. Probeer het later opnieuw.")
+            updating = false
+        }
+    }
+
     BackHandler(enabled = screen != Screen.CHANNELS) { screen = Screen.CHANNELS }
 
     Box(Modifier.fillMaxSize().background(Background).padding(horizontal = 40.dp, vertical = 24.dp)) {
@@ -79,6 +94,9 @@ fun ZapperUi(repository: GuideRepository, settings: LinkSettings, opener: Channe
             Screen.CHANNELS -> ChannelsScreen(
                 state = state,
                 now = now,
+                update = update,
+                updating = updating,
+                onUpdate = ::update,
                 selected = selected,
                 onSelect = { selected = it },
                 onOpen = { open(it) },

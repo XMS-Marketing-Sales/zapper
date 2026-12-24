@@ -48,6 +48,7 @@ import be.zapper.core.ChannelGuide
 import be.zapper.core.Channels
 import be.zapper.core.Programme
 import be.zapper.tv.GuideState
+import be.zapper.tv.Update
 import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 
@@ -55,6 +56,9 @@ import kotlinx.coroutines.launch
 fun ChannelsScreen(
     state: GuideState,
     now: Long,
+    update: Update?,
+    updating: Boolean,
+    onUpdate: () -> Unit,
     selected: Int,
     onSelect: (Int) -> Unit,
     onOpen: (Channel) -> Unit,
@@ -66,6 +70,7 @@ fun ChannelsScreen(
     val channels = Channels.all
     val list = rememberLazyListState(initialFirstVisibleItemIndex = (selected - 2).coerceAtLeast(0))
     val focus = remember { List(channels.size) { FocusRequester() } }
+    val updateRow = remember { FocusRequester() }
     val films = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
 
@@ -84,9 +89,32 @@ fun ChannelsScreen(
             Text(clock(now), style = Heading, color = Bright)
         }
         Spacer(Modifier.height(12.dp))
+        if (update != null) {
+            FocusCard(
+                onClick = onUpdate,
+                modifier = Modifier.fillMaxWidth().focusRequester(updateRow).onPreviewKeyEvent { event ->
+                    if (event.key != Key.DirectionUp && event.key != Key.DirectionDown) return@onPreviewKeyEvent false
+                    if (event.type == KeyEventType.KeyDown) {
+                        if (event.key == Key.DirectionDown) films.requestFocus() else scope.launch { jumpTo(channels.lastIndex) }
+                    }
+                    true
+                },
+            ) {
+                Text(
+                    if (updating) "Nieuwe versie wordt opgehaald…" else "Nieuwe versie ${update.name} van Zapper: druk hier op OK om bij te werken",
+                    style = RowTitle,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+        }
         FocusCard(
             onClick = onFilms,
             modifier = Modifier.fillMaxWidth().focusRequester(films).onPreviewKeyEvent { event ->
+                if (event.key == Key.DirectionUp && update != null) {
+                    if (event.type == KeyEventType.KeyDown) updateRow.requestFocus()
+                    return@onPreviewKeyEvent true
+                }
                 val to = when (event.key) {
                     Key.DirectionUp -> channels.lastIndex
                     Key.DirectionDown -> 0

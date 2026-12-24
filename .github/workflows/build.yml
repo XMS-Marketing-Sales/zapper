@@ -29,7 +29,11 @@ jobs:
       - name: Test and build
         env:
           ZAPPER_KEYSTORE_PASSWORD: ${{ secrets.ZAPPER_KEYSTORE_PASSWORD }}
-        run: ./gradlew :core:test :app:lintRelease :app:assembleRelease --console=plain
+        run: |
+          # An "old" copy of the app, to try the update button with.
+          ZAPPER_VERSION_CODE=1 ./gradlew :app:assembleRelease --console=plain
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then cp app/build/outputs/apk/release/app-release.apk old.apk; fi
+          ./gradlew :core:test :app:lintRelease :app:assembleRelease --console=plain
       - name: Check the signature
         if: env.ZAPPER_KEYSTORE_FILE != ''
         run: |
@@ -42,6 +46,11 @@ jobs:
           name: zapper
           path: zapper.apk
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: env.ZAPPER_KEYSTORE_FILE != ''
+        with:
+          name: old
+          path: old.apk
 
   tv:
     needs: apk
@@ -53,6 +62,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: zapper
+      - uses: actions/download-artifact@v4
+        with:
+          name: old
       - run: command -v convert || (sudo apt-get update -q && sudo apt-get install -qy imagemagick)
       - name: Enable KVM
         run: |

@@ -26,7 +26,9 @@ jobs:
     steps:
       - name: Require a successful build of main
         run: |
-          gh run view "$RUN" --json conclusion,headBranch,workflowName,headSha > run.json
+          gh run view "$RUN" --json conclusion,number,headBranch,workflowName,headSha > run.json
           jq -e '.conclusion == "success" and .headBranch == "main" and .workflowName == "Build"' run.json
       - run: gh run download "$RUN" --name zapper
-      - run: gh release create "$TAG" zapper.apk --title "Zapper $TAG" --notes "Signed APK for Android TV and Google TV, built from $(jq -r .headSha run.json)."
+      # The installed app compares this number, the APK's version code, with its own.
+      - run: echo "$(jq -r .number run.json) $TAG" > version.txt
+      - run: gh release create "$TAG" zapper.apk version.txt --title "Zapper $TAG" --notes "Signed APK for Android TV and Google TV, built from $(jq -r .headSha run.json)."

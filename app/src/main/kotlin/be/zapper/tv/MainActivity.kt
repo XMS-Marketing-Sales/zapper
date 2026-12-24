@@ -22,7 +22,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        setContent { ZapperUi(app.guide, app.settings, ChannelOpener(this, app.settings)) }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    app.updates.checkIfDue()
+                    delay(15 * MINUTE)
+                }
+            }
+        }
+        setContent { ZapperUi(app.guide, app.updates, app.settings, ChannelOpener(this, app.settings)) }
     }
 
     private companion object {
