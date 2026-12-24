@@ -7,28 +7,6 @@ shot() { adb exec-out screencap -p > "screens/$1.png"; }
 key() { adb shell input keyevent "$1"; sleep 1; }
 
 adb install -r zapper.apk
-# Quick return: hold Back in another app. Only events from an input device go through the key filter.
-focus() { adb shell dumpsys window | grep -m1 mCurrentFocus; }
-adb shell settings put secure enabled_accessibility_services $PKG/$PKG.ReturnService
-adb shell settings put secure accessibility_enabled 1
-sleep 3
-adb shell dumpsys accessibility | grep -iE "enabled services|bound services|capabilities" || true
-adb shell am start -W -a android.settings.SETTINGS > /dev/null
-sleep 3
-window=$(focus); echo "$window"; [[ $window != *$PKG* ]]
-adb root; sleep 3; adb wait-for-device
-keyboard=$(adb shell getevent -lp | awk '/^add device/ {device=$NF} /KEY_BACK / || /KEY_BACK$/ {print device; exit}' | tr -d '\r')
-echo "Back key on: $keyboard"
-adb shell "sendevent $keyboard 1 158 1; sendevent $keyboard 0 0 0; sleep 1; sendevent $keyboard 1 158 0; sendevent $keyboard 0 0 0"
-sleep 3
-window=$(focus); echo "$window"
-adb logcat -d -s Zapper InputDispatcher ActivityTaskManager | tail -15
-[[ $window == *$PKG* ]]
-echo "Quick return works"
-adb shell settings put secure accessibility_enabled 0
-adb shell settings delete secure enabled_accessibility_services
-adb shell am force-stop $PKG
-
 adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity
 sleep 4
@@ -79,6 +57,32 @@ shot 8-install
 adb logcat -d -s Zapper AndroidRuntime | tail -60
 adb shell pidof $PKG
 ! adb logcat -d -s AndroidRuntime | grep -q "FATAL EXCEPTION"
+
+# Quick return: hold Back in another app. Only events from an input device go through the key filter.
+focus() { adb shell dumpsys window | grep -m1 mCurrentFocus; }
+adb shell settings put secure enabled_accessibility_services $PKG/$PKG.ReturnService
+adb shell settings put secure accessibility_enabled 1
+sleep 3
+adb shell dumpsys accessibility | grep -iE "enabled services|bound services|capabilities" || true
+adb shell am start -W -a android.settings.SETTINGS > /dev/null
+sleep 3
+window=$(focus); echo "$window"; [[ $window != *$PKG* ]]
+{
+  echo '{"id":1,"command":"register","name":"Remote","vid":6353,"pid":11328,"bus":"bluetooth","configuration":[{"type":100,"data":[1]},{"type":101,"data":[158]}]}'
+  sleep 3
+  echo '{"id":1,"command":"inject","events":[1,158,1,0,0,0]}'
+  sleep 1.5
+  echo '{"id":1,"command":"inject","events":[1,158,0,0,0,0]}'
+  sleep 2
+} | adb shell uinput - || true
+sleep 3
+window=$(focus); echo "$window"
+adb logcat -d -s Zapper InputDispatcher ActivityTaskManager | tail -15
+[[ $window == *$PKG* ]]
+echo "Quick return works"
+adb shell settings put secure accessibility_enabled 0
+adb shell settings delete secure enabled_accessibility_services
+adb shell am force-stop $PKG
 
 # Offline start: the stored guide must still be there.
 adb shell svc wifi disable || true
