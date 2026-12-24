@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "zapper"
-include(":core", ":app")
+include(":core", ":app", ":back")

@@ -16,17 +16,23 @@ public live page, with their own player and adverts. It does not extract, copy o
 | Up from the first channel | Films and new series on all channels, today and tomorrow |
 | Left | The other TV apps on the device |
 | Arrows and OK on a website | Move the pointer and click |
-| Hold OK | Choose which kind of link opens the app, set up quick return |
-| Hold Back in another app | Return to Zapper (optional, needs the accessibility switch) |
+| Hold OK | Choose which kind of link opens the app |
+| Hold Back in another app | Return to Zapper (needs the separate app Zapper terug) |
 
 ## Install
 
-Download `zapper.apk` from the [latest release](../../releases/latest) and sideload it.
+Download `zapper.apk` from the [latest release](../../releases/latest) and sideload it. After that, Zapper offers new
+versions itself.
+
+Optional: `zapper-terug.apk` returns to Zapper when you hold Back in any app. It is an accessibility service, which
+Google Play Protect blocks when it is downloaded on the TV, so install it from a computer with
+`adb install zapper-terug.apk` and switch it on in the accessibility settings.
 
 ## Structure
 
 - `core`: channels, live links and guide parsing in plain Kotlin, with unit tests (`./gradlew :core:test`).
 - `app`: the Android TV app in Jetpack Compose for TV.
+- `back`: the optional app Zapper terug.
 
 Guide data comes from [epgshare01](https://epgshare01.online/), with
 [kijkluister-epg](https://github.com/firefly2008/kijkluister-epg) as a backup. It belongs to its

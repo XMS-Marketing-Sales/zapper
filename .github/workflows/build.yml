@@ -33,11 +33,12 @@ jobs:
           # An "old" copy of the app, to try the update button with.
           ZAPPER_VERSION_CODE=1 ZAPPER_TEST_UPDATES=http://10.0.2.2:8000 ./gradlew :app:assembleRelease --console=plain
           if [ -f app/build/outputs/apk/release/app-release.apk ]; then cp app/build/outputs/apk/release/app-release.apk old.apk; fi
-          ./gradlew :core:test :app:lintRelease :app:assembleRelease --console=plain
+          ./gradlew :core:test :app:lintRelease :app:assembleRelease :back:lintRelease :back:assembleRelease --console=plain
       - name: Check the signature
         if: env.ZAPPER_KEYSTORE_FILE != ''
         run: |
           cp app/build/outputs/apk/release/app-release.apk zapper.apk
+          cp back/build/outputs/apk/release/back-release.apk zapper-terug.apk
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs zapper.apk
           ls -l zapper.apk
           # Google Play Protect refuses to install a downloaded app that declares one of these.
@@ -55,6 +56,12 @@ jobs:
         with:
           name: old
           path: old.apk
+      - uses: actions/upload-artifact@v4
+        if: env.ZAPPER_KEYSTORE_FILE != ''
+        with:
+          name: back
+          path: zapper-terug.apk
+          if-no-files-found: error
 
   tv:
     needs: apk
@@ -69,6 +76,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: old
+      - uses: actions/download-artifact@v4
+        with:
+          name: back
       - run: command -v convert || (sudo apt-get update -q && sudo apt-get install -qy imagemagick)
       - name: Enable KVM
         run: |

@@ -70,6 +70,33 @@ adb logcat -d -s Zapper AndroidRuntime | tail -60
 adb shell pidof $PKG
 ! adb logcat -d -s AndroidRuntime | grep -q "FATAL EXCEPTION"
 
+# Quick return: hold Back in another app. Only events from an input device go through the key filter.
+focus() { adb shell dumpsys window | grep -m1 mCurrentFocus; }
+adb install zapper-terug.apk
+adb shell settings put secure enabled_accessibility_services be.zapper.back/.ReturnService
+adb shell settings put secure accessibility_enabled 1
+sleep 3
+adb shell dumpsys accessibility | grep -iE "enabled services|bound services|capabilities" || true
+adb shell am start -W -a android.settings.SETTINGS > /dev/null
+sleep 3
+window=$(focus); echo "$window"; [[ $window != *$PKG/* ]]
+{
+  echo '{"id":1,"command":"register","name":"Remote","vid":6353,"pid":11328,"bus":"bluetooth","configuration":[{"type":100,"data":[1]},{"type":101,"data":[158]}]}'
+  sleep 3
+  echo '{"id":1,"command":"inject","events":[1,158,1,0,0,0]}'
+  sleep 1.5
+  echo '{"id":1,"command":"inject","events":[1,158,0,0,0,0]}'
+  sleep 2
+} | adb shell uinput - || true
+sleep 3
+window=$(focus); echo "$window"
+adb logcat -d -s Zapper InputDispatcher ActivityTaskManager | tail -15
+[[ $window == *$PKG/* ]]
+echo "Quick return works"
+adb shell settings put secure accessibility_enabled 0
+adb shell settings delete secure enabled_accessibility_services
+adb shell am force-stop $PKG
+
 # Update button: an old copy of the app must offer this build, served from here, and install it.
 version() { adb shell dumpsys package $PKG | grep -m1 -o 'versionCode=[0-9]*'; }
 mkdir -p served
