@@ -30,4 +30,5 @@ their broadcasters; this project is not affiliated with them.
 
 ## Release
 
-Push a tag such as `v1.0`. GitHub Actions tests, signs and publishes the APK.
+Every push to `main` builds and signs the APK and tries it on a TV emulator. To publish one of those
+builds, run the Release workflow with its run id and a new version tag such as `v1.0`.

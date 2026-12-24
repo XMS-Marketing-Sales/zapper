@@ -1,0 +1,32 @@
+name: Release
+
+# Publishes the exact APK of a Build run that already passed the TV emulator check.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Id of the successful Build run
+        required: true
+      tag:
+        description: Version tag, such as v1.0
+        required: true
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ inputs.run }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Require a successful build of main
+        run: |
+          gh run view "$RUN" --json conclusion,headBranch,workflowName,headSha > run.json
+          jq -e '.conclusion == "success" and .headBranch == "main" and .workflowName == "Build"' run.json
+      - run: gh run download "$RUN" --name zapper
+      - run: gh release create "$TAG" zapper.apk --target "$(jq -r .headSha run.json)" --title "Zapper $TAG" --notes "Signed APK for Android TV and Google TV."
