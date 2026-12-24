@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.Settings
 import be.zapper.core.Channel
 import be.zapper.core.LinkOption
 import be.zapper.core.LiveLinks
@@ -47,6 +48,8 @@ class ChannelOpener(private val context: Context, private val settings: LinkSett
     fun openStore(service: Service): Boolean =
         start(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${service.packageName}"))) ||
             start(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${service.packageName}")))
+
+    fun openAccessibilitySettings(): Boolean = start(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
 
     private fun viewIntent(service: Service, uri: String) =
         Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(service.packageName)

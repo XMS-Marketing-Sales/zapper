@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Zapper</string>
+    <string name="return_label">Zapper: snel terug</string>
+    <string name="return_description">Houd de knop Terug ingedrukt om vanuit elke app terug te gaan naar Zapper. Zapper let alleen op die knop en leest niets van het scherm.</string>
 </resources>

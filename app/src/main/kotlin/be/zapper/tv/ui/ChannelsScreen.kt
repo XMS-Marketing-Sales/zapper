@@ -119,7 +119,7 @@ fun ChannelsScreen(
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            "OK: kijken    Rechts: programmagids    OK ingedrukt houden: link van de app kiezen",
+            "OK: kijken    Rechts: programmagids    OK ingedrukt houden: instellingen",
             style = Small,
             color = Muted,
         )

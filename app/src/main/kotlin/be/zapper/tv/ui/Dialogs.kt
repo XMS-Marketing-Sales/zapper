@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -29,18 +30,18 @@ import be.zapper.core.Service
 
 /** Lets the user try each link of an app; the last one tried is used for all channels of that app. */
 @Composable
-fun LinksScreen(channel: Channel, options: List<LinkOption>, preferred: String?, onTry: (LinkOption) -> Unit) {
+fun LinksScreen(channel: Channel, options: List<LinkOption>, preferred: String?, returnEnabled: Boolean, onTry: (LinkOption) -> Unit, onReturnSetup: () -> Unit) {
     var current by remember { mutableStateOf(preferred ?: options.first().id) }
     Choices(
         title = "Hoe opent ${channel.service.appName}?",
         text = "Probeer een link met ${channel.name}. De laatste keuze geldt voor alle zenders van ${channel.service.appName}. " +
-            "Druk na het testen op de Home-knop en open Zapper opnieuw.",
+            "Met Snel terug kom je vanuit elke app terug naar Zapper door de knop Terug ingedrukt te houden.",
         choices = options.map { option ->
             (if (option.id == current) "✓  ${option.label}" else option.label) to {
                 current = option.id
                 onTry(option)
             }
-        },
+        } + ((if (returnEnabled) "✓  Snel terug staat aan" else "Snel terug instellen") to onReturnSetup),
     )
 }
 
@@ -58,7 +59,10 @@ private fun Choices(title: String, text: String, choices: List<Pair<String, () -
     val focus = remember { FocusRequester() }
     // This screen can open while OK is still held down; ignore that press until it is let go.
     var armed by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        runCatching { focus.requestFocus() }
+    }
     Column(
         verticalArrangement = Arrangement.Center,
         modifier = Modifier.fillMaxSize().onPreviewKeyEvent { event ->

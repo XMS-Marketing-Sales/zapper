@@ -44,6 +44,18 @@ adb logcat -d -s Zapper AndroidRuntime | tail -60
 adb shell pidof $PKG
 ! adb logcat -d -s AndroidRuntime | grep -q "FATAL EXCEPTION"
 
+# Quick return: hold Back in another app. Emulator events go through the key filter, "input" does not.
+focus() { adb shell dumpsys window | grep -m1 mCurrentFocus; }
+adb shell settings put secure enabled_accessibility_services $PKG/$PKG.ReturnService
+adb shell settings put secure accessibility_enabled 1
+sleep 3
+adb shell am start -W -a android.settings.SETTINGS > /dev/null
+sleep 3
+focus | tee /dev/stderr | grep -vq $PKG
+adb emu event send EV_KEY:KEY_BACK:1; sleep 1; adb emu event send EV_KEY:KEY_BACK:0; sleep 3
+focus | tee /dev/stderr | grep -q $PKG
+echo "Quick return works"
+
 # Offline start: the stored guide must still be there.
 adb shell svc wifi disable || true
 adb shell svc data disable || true
