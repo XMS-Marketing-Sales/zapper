@@ -1,0 +1,307 @@
+package be.zapper.tv
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.Gravity
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import be.zapper.core.LivePage
+import org.json.JSONObject
+
+/**
+ * Shows a broadcaster's own public live page, with its own player, cookie choices and adverts, for
+ * channels without a TV app. The remote moves a pointer over the page. Once the live player is
+ * visible, it is asked to go full screen, as if its full screen button was pressed.
+ */
+class LivePageActivity : Activity() {
+    private val handler = Handler(Looper.getMainLooper())
+    private lateinit var root: FrameLayout
+    private lateinit var web: WebView
+    private lateinit var pointer: PointerView
+    private lateinit var hint: TextView
+    private var fullScreen: View? = null
+    private var fullScreenCallback: WebChromeClient.CustomViewCallback? = null
+    private var seenFor = 0
+    private var triedFullScreen = false
+
+    private val hidePointer = Runnable { if (fullScreen != null) pointer.visibility = View.GONE }
+
+    private val lookForPlayer = object : Runnable {
+        override fun run() {
+            if (triedFullScreen) return
+            web.evaluateJavascript("window.__zapperPlayer ? __zapperPlayer(false) : false") { visible ->
+                seenFor = if (visible == "true") seenFor + 1 else 0
+                if (seenFor >= SECONDS_BEFORE_FULL_SCREEN && !triedFullScreen) {
+                    triedFullScreen = true
+                    // A page may only go full screen in response to a key or tap, so give it a key first.
+                    web.requestFocus()
+                    web.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_F9))
+                    web.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_F9))
+                    web.evaluateJavascript("__zapperPlayer(true)", null)
+                }
+            }
+            handler.postDelayed(this, 1000)
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val url = intent.getStringExtra(URL)
+        if (url == null) return finish()
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        web = try {
+            WebView(this)
+        } catch (_: RuntimeException) {
+            // Some TVs have no web view, or it is being updated.
+            Toast.makeText(this, "Deze tv kan de website niet tonen", Toast.LENGTH_LONG).show()
+            return finish()
+        }
+        pointer = PointerView(this)
+        hint = TextView(this).apply {
+            text = "Pijltjes: aanwijzer    OK: klikken    Terug: naar Zapper"
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            setBackgroundColor(0xDD0B0E14.toInt())
+            setPadding(28, 14, 28, 14)
+        }
+        root.addView(web)
+        root.addView(hint, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+        root.addView(pointer)
+        setContentView(root)
+
+        web.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+        }
+        val host = Uri.parse(url).host.orEmpty()
+        web.webViewClient = PageClient(host.removePrefix("www."))
+        web.webChromeClient = PageChrome()
+        val script = playerScript(intent.getStringExtra(PLAYER).orEmpty())
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            WebViewCompat.addDocumentStartJavaScript(web, script, setOf("*"))
+        }
+        web.loadUrl(url)
+        handler.postDelayed(lookForPlayer, 1000)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::web.isInitialized) web.onResume()
+    }
+
+    override fun onPause() {
+        if (::web.isInitialized) web.onPause()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        if (::web.isInitialized) {
+            root.removeAllViews()
+            web.destroy()
+        }
+        super.onDestroy()
+    }
+
+    @SuppressLint("RestrictedApi")
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val down = event.action == KeyEvent.ACTION_DOWN
+        // The page itself shows an ordinary keyboard focus we do not want, so no key reaches it.
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> if (down) move(-1, 0, event.repeatCount)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> if (down) move(1, 0, event.repeatCount)
+            KeyEvent.KEYCODE_DPAD_UP -> if (down) move(0, -1, event.repeatCount)
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (down) move(0, 1, event.repeatCount)
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (down && event.repeatCount == 0) tap()
+            else -> return super.dispatchKeyEvent(event)
+        }
+        return true
+    }
+
+    private fun showPointer(): Boolean {
+        handler.removeCallbacks(hidePointer)
+        handler.postDelayed(hidePointer, 4000)
+        val hidden = pointer.visibility != View.VISIBLE
+        pointer.visibility = View.VISIBLE
+        return hidden
+    }
+
+    private fun move(dx: Int, dy: Int, repeats: Int) {
+        if (showPointer()) return
+        val step = root.height / 60f * (1 + repeats.coerceAtMost(12) / 3f)
+        val y = pointer.y0 + dy * step
+        pointer.moveTo((pointer.x0 + dx * step).coerceIn(0f, root.width - 1f), y.coerceIn(0f, root.height - 1f))
+        if (fullScreen == null && (y < 0 || y > root.height)) web.scrollBy(0, (dy * step * 2).toInt())
+    }
+
+    private fun tap() {
+        // In full screen the first press only shows the pointer.
+        if (showPointer()) return
+        val target = fullScreen ?: web
+        val at = SystemClock.uptimeMillis()
+        for ((action, time) in listOf(MotionEvent.ACTION_DOWN to at, MotionEvent.ACTION_UP to at + 60)) {
+            val event = MotionEvent.obtain(at, time, action, pointer.x0, pointer.y0, 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            target.dispatchTouchEvent(event)
+            event.recycle()
+        }
+    }
+
+    private fun closeWith(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        finish()
+    }
+
+    private inner class PageClient(private val site: String) : WebViewClient() {
+        /** Stays on the broadcaster's site: adverts and links to other sites do not open. */
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            if (!request.isForMainFrame) return false
+            val host = request.url.host.orEmpty()
+            return request.url.scheme != "https" || (host != site && !host.endsWith(".$site"))
+        }
+
+        override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+            seenFor = 0
+        }
+
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            if (request.isForMainFrame) closeWith("De website van de zender is niet bereikbaar")
+        }
+
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            closeWith("De website van de zender is gestopt, probeer opnieuw")
+            return true
+        }
+    }
+
+    private inner class PageChrome : WebChromeClient() {
+        override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+            fullScreen?.let(root::removeView)
+            fullScreen = view
+            fullScreenCallback = callback
+            root.addView(view, 1, FrameLayout.LayoutParams(MATCH, MATCH))
+            hint.visibility = View.GONE
+            handler.postDelayed(hidePointer, 1500)
+        }
+
+        override fun onHideCustomView() {
+            fullScreen?.let(root::removeView)
+            fullScreen = null
+            fullScreenCallback?.onCustomViewHidden()
+            fullScreenCallback = null
+            hint.visibility = View.VISIBLE
+            pointer.visibility = View.VISIBLE
+        }
+
+        /** Only lets a player use the TV's own copy protection; never the camera or microphone. */
+        override fun onPermissionRequest(request: PermissionRequest) {
+            val protectedMedia = PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID
+            if (protectedMedia in request.resources) request.grant(arrayOf(protectedMedia)) else request.deny()
+        }
+    }
+
+    private class PointerView(context: Context) : View(context) {
+        var x0 = -1f
+            private set
+        var y0 = -1f
+            private set
+        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFB627.toInt() }
+        private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            style = Paint.Style.STROKE
+            strokeWidth = 3f * resources.displayMetrics.density / 2
+        }
+
+        fun moveTo(x: Float, y: Float) {
+            x0 = x
+            y0 = y
+            invalidate()
+        }
+
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+            if (x0 < 0) moveTo(w / 2f, h / 2f)
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            val radius = height / 70f
+            canvas.drawCircle(x0, y0, radius, fill)
+            canvas.drawCircle(x0, y0, radius, ring)
+        }
+    }
+
+    companion object {
+        private const val URL = "url"
+        private const val PLAYER = "player"
+        private const val SECONDS_BEFORE_FULL_SCREEN = 5
+        private const val WRAP = FrameLayout.LayoutParams.WRAP_CONTENT
+        private const val MATCH = FrameLayout.LayoutParams.MATCH_PARENT
+
+        fun intent(context: Context, page: LivePage): Intent = Intent(context, LivePageActivity::class.java)
+            .putExtra(URL, page.slug)
+            .putExtra(PLAYER, page.player)
+
+        /**
+         * Runs in the page and in the frames in it. __zapperPlayer tells whether the live player is
+         * visible and not covered, for example by a cookie question, and can make it full screen.
+         * Live players that start muted are given their sound once.
+         */
+        private fun playerScript(selector: String) = """
+            (() => {
+              const selector = ${JSONObject.quote(selector)};
+              window.__zapperPlayer = (fullScreen) => {
+                const player = selector && document.querySelector(selector);
+                if (!player) return false;
+                let box = player.getBoundingClientRect();
+                if (box.width < 200 || box.height < 100) return false;
+                if (box.top < 0 || box.bottom > innerHeight) {
+                  player.scrollIntoView({ block: 'center' });
+                  box = player.getBoundingClientRect();
+                }
+                const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+                if (!top || !(player.contains(top) || top.contains(player))) return false;
+                if (fullScreen) player.requestFullscreen().catch(() => {});
+                return true;
+              };
+              const videos = (root) => [...root.querySelectorAll('*')].flatMap(
+                (e) => e.tagName === 'VIDEO' ? [e] : e.shadowRoot ? videos(e.shadowRoot) : []);
+              const timer = setInterval(() => {
+                const live = videos(document).find((v) => v.duration === Infinity && !v.paused);
+                if (!live) return;
+                clearInterval(timer);
+                if (live.muted) live.muted = false;
+                if (live.volume === 0) live.volume = 1;
+              }, 1000);
+            })();
+        """.trimIndent()
+    }
+}

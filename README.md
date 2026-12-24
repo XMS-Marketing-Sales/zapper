@@ -2,8 +2,9 @@
 
 A TV guide and channel launcher for Flemish television on Android TV and Google TV.
 
-Zapper shows what is on now and next, and opens the official app (VRT MAX, VTM GO, Play or Focus WTV +) on the
-live channel you pick. It does not play, copy or relay any stream itself.
+Zapper shows what is on now and next, and opens the official app (VRT MAX, VTM GO or Play) on the
+live channel you pick. Regional channels and Trends Z have no TV app that opens live, so Zapper shows their own
+public live page, with their own player and adverts. It does not extract, copy or relay any stream.
 
 ## Remote
 
@@ -12,6 +13,7 @@ live channel you pick. It does not play, copy or relay any stream itself.
 | Up / down | Zap through the channels |
 | OK | Open the channel in its official app |
 | Right | Programme guide for today and tomorrow |
+| Arrows and OK on a website | Move the pointer and click |
 | Hold OK | Choose which kind of link opens the app, set up quick return |
 | Hold Back in another app | Return to Zapper (optional, needs the accessibility switch) |
 

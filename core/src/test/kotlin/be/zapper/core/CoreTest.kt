@@ -101,8 +101,14 @@ class CoreTest {
         assertEquals("https://www.vtmgo.be/vtmgo/live-kijken/vtm2", attempts.first().uri)
         assertEquals(4, attempts.size)
         assertNull(attempts.last().uri)
-        assertEquals(listOf(null), LiveLinks.attempts(Service.FOCUS_WTV, "tv-zone", null).map { it.uri })
         assertEquals(1, LiveLinks.attempts(Service.PLAY, "play", LiveLinks.APP_ONLY).size)
+    }
+
+    @Test
+    fun `website channels have a secure address and a player to look for`() {
+        val pages = Channels.all.filter { it.service == Service.WEBSITE }.flatMap { it.livePages }
+        assertTrue(pages.isNotEmpty())
+        assertTrue(pages.all { LiveLinks.webPage(Service.WEBSITE, it.slug).startsWith("https://") && !it.player.isNullOrBlank() })
     }
 
     @Test

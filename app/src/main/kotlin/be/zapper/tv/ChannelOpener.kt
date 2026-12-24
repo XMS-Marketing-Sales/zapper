@@ -9,6 +9,7 @@ import android.provider.Settings
 import be.zapper.core.Channel
 import be.zapper.core.LinkOption
 import be.zapper.core.LiveLinks
+import be.zapper.core.LivePage
 import be.zapper.core.Service
 
 enum class OpenResult { LIVE_LINK, APP_ONLY, NOT_INSTALLED }
@@ -24,10 +25,14 @@ class LinkSettings(context: Context) {
 
 class ChannelOpener(private val context: Context, private val settings: LinkSettings) {
 
-    fun open(channel: Channel, slug: String): OpenResult {
+    fun open(channel: Channel, page: LivePage): OpenResult {
         val service = channel.service
+        if (service == Service.WEBSITE) {
+            context.startActivity(LivePageActivity.intent(context, page))
+            return OpenResult.LIVE_LINK
+        }
         if (!isInstalled(service)) return OpenResult.NOT_INSTALLED
-        for (option in LiveLinks.attempts(service, slug, settings.preferred(service))) {
+        for (option in LiveLinks.attempts(service, page.slug, settings.preferred(service))) {
             val uri = option.uri
             if (uri != null && start(viewIntent(service, uri))) return OpenResult.LIVE_LINK
         }

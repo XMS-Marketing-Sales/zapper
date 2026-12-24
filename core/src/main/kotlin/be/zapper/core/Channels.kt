@@ -1,18 +1,19 @@
 package be.zapper.core
 
-/** One of the official broadcaster apps Zapper hands over to. */
+/** Where a channel opens: an official broadcaster app, or [WEBSITE] for channels without a TV app. */
 enum class Service(val appName: String, val packageName: String) {
     VRT_MAX("VRT MAX", "be.vrt.vrtnu"),
     VTM_GO("VTM GO", "be.vmma.vtm.zenderapp"),
     PLAY("Play", "be.goplay.app"),
-    FOCUS_WTV("Focus WTV +", "be.focuswtv.androidtv"),
+    WEBSITE("de website van de zender", ""),
 }
 
 /**
  * A live page on the broadcaster's own site. A channel can have several, because Play temporarily
  * swaps Play Reality for a seasonal channel; [name] overrides the channel name while it is active.
+ * For [Service.WEBSITE] the [slug] is the full address and [player] the CSS selector of its live player.
  */
-data class LivePage(val slug: String, val name: String? = null)
+data class LivePage(val slug: String, val name: String? = null, val player: String? = null)
 
 data class Channel(
     val id: String,
@@ -42,11 +43,20 @@ object Channels {
             listOf("Play.Reality.be"),
         ),
         channel("playcrime", "Play Crime", Service.PLAY, "play-crime"),
-        channel("focuswtv", "Focus & WTV", Service.FOCUS_WTV, "tv-zone"),
+        website("trendsz", "Trends Z", "https://trends.knack.be/trends-z/", "[id^=bb-channel]", "Trends.Z.be"),
+        website("tvoost", "TV Oost", "https://www.tvoost.be/live", ".tvo-live"),
+        website("avs", "AVS", "https://avs.be/avs-nieuws", "iframe[src*=clevercast]"),
+        website("ring", "Ring", "https://www.ringtv.be/kijk-ring", ".shaka-container"),
+        website("bruzz", "BRUZZ", "https://www.bruzz.be/live/popup/#/bruzz/watch", ".video-player iframe"),
+        website("focus", "Focus", "https://focus-wtv.be/focus-live", ".Livestream-item iframe"),
+        website("wtv", "WTV", "https://focus-wtv.be/wtv-live", ".Livestream-item iframe"),
     )
 
     val guideIds: Set<String> = all.flatMap { it.guideIds }.toSet()
 
     private fun channel(id: String, name: String, service: Service, slug: String, vararg guideIds: String) =
         Channel(id, name, service, listOf(LivePage(slug)), guideIds.toList())
+
+    private fun website(id: String, name: String, url: String, player: String, vararg guideIds: String) =
+        Channel(id, name, Service.WEBSITE, listOf(LivePage(url, player = player)), guideIds.toList())
 }

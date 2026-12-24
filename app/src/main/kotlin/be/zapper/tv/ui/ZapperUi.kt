@@ -50,7 +50,7 @@ fun ZapperUi(repository: GuideRepository, settings: LinkSettings, opener: Channe
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
 
     fun open(target: Channel) {
-        when (opener.open(target, state.livePage(target).slug)) {
+        when (opener.open(target, state.livePage(target))) {
             OpenResult.LIVE_LINK -> Unit
             OpenResult.APP_ONLY -> toast("Kies de zender in de app")
             OpenResult.NOT_INSTALLED -> screen = Screen.INSTALL

@@ -11,7 +11,6 @@
         <package android:name="be.vrt.vrtnu" />
         <package android:name="be.vmma.vtm.zenderapp" />
         <package android:name="be.goplay.app" />
-        <package android:name="be.focuswtv.androidtv" />
     </queries>
 
     <application
@@ -33,6 +32,11 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".LivePageActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout"
+            android:exported="false"
+            android:screenOrientation="landscape" />
         <service
             android:name=".ReturnService"
             android:exported="false"
