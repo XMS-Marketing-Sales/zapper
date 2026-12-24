@@ -23,6 +23,9 @@ sleep 6
 shot 2-channels
 key DPAD_DOWN; key DPAD_DOWN; key DPAD_DOWN; sleep 3
 shot 3-zapped
+key DPAD_DOWN; key DPAD_DOWN; key DPAD_DOWN; key DPAD_DOWN; sleep 3
+shot 3b-gold
+key DPAD_UP; key DPAD_UP; key DPAD_UP; key DPAD_UP
 key DPAD_RIGHT; sleep 2
 shot 4-today
 key DPAD_DOWN

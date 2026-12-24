@@ -20,6 +20,8 @@ object LiveLinks {
         Service.PLAY -> listOf(
             LinkOption("web", "Weblink play.tv", webPage(service, slug)),
         )
+        // This app has no known link to a live channel, so it only opens on its start screen.
+        Service.FOCUS_WTV -> emptyList()
     } + LinkOption(APP_ONLY, "Alleen de app openen", null)
 
     /** The preferred option first, then the others in order, always ending with opening the app. */
@@ -35,5 +37,6 @@ object LiveLinks {
         Service.VRT_MAX -> "https://www.vrt.be/vrtmax/livestream/video/$slug/"
         Service.VTM_GO -> "https://www.vtmgo.be/vtmgo/live-kijken/$slug"
         Service.PLAY -> "https://www.play.tv/live-kijken/$slug"
+        Service.FOCUS_WTV -> "https://focus-wtv.be/$slug"
     }
 }

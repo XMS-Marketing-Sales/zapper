@@ -29,7 +29,12 @@ val Service.color: Color
         Service.VRT_MAX -> Color(0xFF1E64C8)
         Service.VTM_GO -> Color(0xFFD5122E)
         Service.PLAY -> Color(0xFF6B3FD4)
+        Service.FOCUS_WTV -> Color(0xFF00806B)
     }
+
+/** Most logos are drawn for a white background, but these are white or yellow themselves. */
+fun logoTile(channelId: String): Color =
+    if (channelId == "ketnet" || channelId == "vtm4") Color(0xFF252C3D) else Color.White
 
 private val CLOCK = DateTimeFormatter.ofPattern("HH:mm")
 

@@ -190,13 +190,13 @@ private fun ChannelRow(
     }
 }
 
-/** The channel logo from the guide, on a light tile; the channel name when there is no logo. */
+/** The channel logo from the guide, on a tile it stands out on; the channel name when there is no logo. */
 @Composable
 private fun Logo(name: String, url: String?, channel: Channel) {
     var loaded by remember(url) { mutableStateOf(false) }
     Box(
         Modifier.size(width = 84.dp, height = 52.dp).clip(RoundedCornerShape(6.dp))
-            .background(if (loaded) Color.White else channel.service.color),
+            .background(if (loaded) logoTile(channel.id) else channel.service.color),
         contentAlignment = Alignment.Center,
     ) {
         if (!loaded) {

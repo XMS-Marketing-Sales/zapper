@@ -2,7 +2,7 @@
 
 A TV guide and channel launcher for Flemish television on Android TV and Google TV.
 
-Zapper shows what is on now and next, and opens the official app (VRT MAX, VTM GO or Play) on the
+Zapper shows what is on now and next, and opens the official app (VRT MAX, VTM GO, Play or Focus WTV +) on the
 live channel you pick. It does not play, copy or relay any stream itself.
 
 ## Remote

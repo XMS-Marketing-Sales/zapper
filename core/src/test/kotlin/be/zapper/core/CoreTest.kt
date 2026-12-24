@@ -101,6 +101,7 @@ class CoreTest {
         assertEquals("https://www.vtmgo.be/vtmgo/live-kijken/vtm2", attempts.first().uri)
         assertEquals(4, attempts.size)
         assertNull(attempts.last().uri)
+        assertEquals(listOf(null), LiveLinks.attempts(Service.FOCUS_WTV, "tv-zone", null).map { it.uri })
         assertEquals(1, LiveLinks.attempts(Service.PLAY, "play", LiveLinks.APP_ONLY).size)
     }
 

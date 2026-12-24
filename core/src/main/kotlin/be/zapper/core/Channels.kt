@@ -5,6 +5,7 @@ enum class Service(val appName: String, val packageName: String) {
     VRT_MAX("VRT MAX", "be.vrt.vrtnu"),
     VTM_GO("VTM GO", "be.vmma.vtm.zenderapp"),
     PLAY("Play", "be.goplay.app"),
+    FOCUS_WTV("Focus WTV +", "be.focuswtv.androidtv"),
 }
 
 /**
@@ -41,6 +42,7 @@ object Channels {
             listOf("Play.Reality.be"),
         ),
         channel("playcrime", "Play Crime", Service.PLAY, "play-crime"),
+        channel("focuswtv", "Focus & WTV", Service.FOCUS_WTV, "tv-zone"),
     )
 
     val guideIds: Set<String> = all.flatMap { it.guideIds }.toSet()
