@@ -126,6 +126,19 @@ shot 8e-updated
 echo "After the update: $(version), expected $GITHUB_RUN_NUMBER"
 [ "$(version)" = "versionCode=$GITHUB_RUN_NUMBER" ]
 kill $server
+
+# The installer for a Mac, with a TV that is already connected and another accessibility service that must stay.
+adb uninstall $PKG; adb uninstall be.zapper.back
+cp zapper-terug.apk served/
+other=com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService
+adb shell settings put secure enabled_accessibility_services $other:$PKG/$PKG.ReturnService
+ZAPPER_SOURCE=file://$PWD/served ./installeer.sh
+services=$(adb shell settings get secure enabled_accessibility_services); echo "$services"
+[[ $services == *be.zapper.back/* && $services != *$PKG/* ]]
+adb shell dumpsys accessibility | grep -i "bound services" | grep -q "snel terug"
+echo "Installer works"
+adb shell settings put secure accessibility_enabled 0
+adb shell settings delete secure enabled_accessibility_services
 adb shell am force-stop $PKG
 adb install -r zapper.apk
 adb shell am start -W -n $PKG/.MainActivity

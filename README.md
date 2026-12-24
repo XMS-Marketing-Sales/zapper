@@ -25,8 +25,12 @@ Download `zapper.apk` from the [latest release](../../releases/latest) and sidel
 versions itself.
 
 Optional: `zapper-terug.apk` returns to Zapper when you hold Back in any app. It is an accessibility service, which
-Google Play Protect blocks when it is downloaded on the TV, so install it from a computer with
-`adb install zapper-terug.apk` and switch it on in the accessibility settings.
+Google Play Protect blocks when it is downloaded on the TV, so it has to come from a computer. On a Mac, this
+installs both apps and switches quick return on (in Dutch, asks for the TV's wireless debugging code):
+
+```
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/XMS-Marketing-Sales/zapper/main/installeer.sh)"
+```
 
 ## Structure
 
