@@ -16,6 +16,7 @@ adb shell dumpsys accessibility | grep -iE "enabled services|bound services|capa
 adb shell am start -W -a android.settings.SETTINGS > /dev/null
 sleep 3
 window=$(focus); echo "$window"; [[ $window != *$PKG* ]]
+adb root; sleep 3; adb wait-for-device
 keyboard=$(adb shell getevent -lp | awk '/^add device/ {device=$NF} /KEY_BACK / || /KEY_BACK$/ {print device; exit}' | tr -d '\r')
 echo "Back key on: $keyboard"
 adb shell "sendevent $keyboard 1 158 1; sendevent $keyboard 0 0 0; sleep 1; sendevent $keyboard 1 158 0; sendevent $keyboard 0 0 0"
@@ -62,6 +63,11 @@ key BACK; sleep 1
 for site in wtv focus bruzz ring avs tvoost trendsz; do
   key DPAD_CENTER; sleep 20
   shot "site-$site"
+  if [ $site = tvoost ]; then
+    # Move the pointer to "Weigeren" in the cookie question, after which the player should go full screen.
+    adb shell input keyevent $(printf 'DPAD_RIGHT %.0s' $(seq 29)); key DPAD_CENTER; sleep 14
+    shot site-tvoost-refused
+  fi
   key BACK; sleep 1
   key DPAD_UP
 done

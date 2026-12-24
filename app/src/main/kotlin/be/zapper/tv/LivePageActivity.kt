@@ -47,6 +47,7 @@ class LivePageActivity : Activity() {
     private lateinit var hint: TextView
     private var fullScreen: View? = null
     private var fullScreenCallback: WebChromeClient.CustomViewCallback? = null
+    private var script = ""
     private var seenFor = 0
     private var triedFullScreen = false
 
@@ -55,7 +56,8 @@ class LivePageActivity : Activity() {
     private val lookForPlayer = object : Runnable {
         override fun run() {
             if (triedFullScreen) return
-            web.evaluateJavascript("window.__zapperPlayer ? __zapperPlayer(false) : false") { visible ->
+            // Older web views cannot add the script to every page by themselves.
+            web.evaluateJavascript("$script\nwindow.__zapperPlayer(false)") { visible ->
                 seenFor = if (visible == "true") seenFor + 1 else 0
                 if (seenFor >= SECONDS_BEFORE_FULL_SCREEN && !triedFullScreen) {
                     triedFullScreen = true
@@ -106,7 +108,7 @@ class LivePageActivity : Activity() {
         val host = Uri.parse(url).host.orEmpty()
         web.webViewClient = PageClient(host.removePrefix("www."))
         web.webChromeClient = PageChrome()
-        val script = playerScript(intent.getStringExtra(PLAYER).orEmpty())
+        script = playerScript(intent.getStringExtra(PLAYER).orEmpty())
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(web, script, setOf("*"))
         }
@@ -165,8 +167,7 @@ class LivePageActivity : Activity() {
     }
 
     private fun tap() {
-        // In full screen the first press only shows the pointer.
-        if (showPointer()) return
+        showPointer()
         val target = fullScreen ?: web
         val at = SystemClock.uptimeMillis()
         for ((action, time) in listOf(MotionEvent.ACTION_DOWN to at, MotionEvent.ACTION_UP to at + 60)) {
@@ -276,7 +277,7 @@ class LivePageActivity : Activity() {
          * Live players that start muted are given their sound once.
          */
         private fun playerScript(selector: String) = """
-            (() => {
+            window.__zapperPlayer || (() => {
               const selector = ${JSONObject.quote(selector)};
               window.__zapperPlayer = (fullScreen) => {
                 const player = selector && document.querySelector(selector);
