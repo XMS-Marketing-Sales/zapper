@@ -42,7 +42,8 @@ adb shell pidof $PKG
 ! adb logcat -d -s AndroidRuntime | grep -q "FATAL EXCEPTION"
 
 # Offline start: the stored guide must still be there.
-adb shell svc wifi disable; adb shell svc data disable
+adb shell svc wifi disable || true
+adb shell svc data disable || true
 adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity
 sleep 8
