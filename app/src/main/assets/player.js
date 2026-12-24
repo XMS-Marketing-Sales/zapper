@@ -24,8 +24,8 @@ window.__zapperPlayer || (() => {
   let audibleSince = 0;
   let userDecides = false;
 
-  const deep = (root, query) => [...root.querySelectorAll('*')].flatMap(
-    (e) => (e.matches(query) ? [e] : []).concat(e.shadowRoot ? deep(e.shadowRoot, query) : []));
+  const deep = (root, query) => [...(root.shadowRoot || root).querySelectorAll('*')].flatMap(
+    (e) => (e.matches(query) ? [e] : []).concat(e.shadowRoot ? deep(e, query) : []));
   const visible = (e) => {
     const box = e.getBoundingClientRect();
     return box.width > 0 && box.height > 0 && getComputedStyle(e).visibility !== 'hidden';
