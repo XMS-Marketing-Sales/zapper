@@ -44,6 +44,7 @@ key BACK; sleep 1
 for site in wtv focus bruzz ring avs tvoost trendsz; do
   key DPAD_CENTER; sleep 20
   shot "site-$site"
+  if [ $site = wtv ]; then sleep 15; shot site-wtv-later; fi
   if [ $site = tvoost ]; then
     # Move the pointer to "Weigeren" in the cookie question, after which the player should go full screen.
     adb shell input keyevent $(printf 'DPAD_RIGHT %.0s' $(seq 29)); key DPAD_CENTER; sleep 14

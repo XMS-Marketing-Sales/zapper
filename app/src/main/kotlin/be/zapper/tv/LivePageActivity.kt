@@ -145,6 +145,8 @@ class LivePageActivity : Activity() {
             KeyEvent.KEYCODE_DPAD_UP -> if (down) move(0, -1, event.repeatCount)
             KeyEvent.KEYCODE_DPAD_DOWN -> if (down) move(0, 1, event.repeatCount)
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (down && event.repeatCount == 0) tap()
+            // Without this, the web view uses Back to leave full screen instead of returning to Zapper.
+            KeyEvent.KEYCODE_BACK -> if (!down && !event.isCanceled) finish()
             else -> return super.dispatchKeyEvent(event)
         }
         return true
@@ -214,6 +216,9 @@ class LivePageActivity : Activity() {
             hint.visibility = View.GONE
             handler.postDelayed(hidePointer, 1500)
         }
+
+        /** No placeholder picture while a video is loading. */
+        override fun getDefaultVideoPoster(): Bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
 
         override fun onHideCustomView() {
             fullScreen?.let(root::removeView)
