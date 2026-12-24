@@ -75,7 +75,7 @@ class Updates(private val context: Context) {
     private fun installedCode(): Long = context.packageManager.getPackageInfo(context.packageName, 0).versionCode.toLong()
 
     private fun <T> fetch(name: String, read: (InputStream) -> T): T {
-        val connection = URL("$LATEST/$name").openConnection() as HttpURLConnection
+        val connection = URL("${BuildConfig.UPDATES}/$name").openConnection() as HttpURLConnection
         connection.connectTimeout = 15_000
         connection.readTimeout = 30_000
         try {
@@ -87,7 +87,6 @@ class Updates(private val context: Context) {
     }
 
     private companion object {
-        const val LATEST = "https://github.com/XMS-Marketing-Sales/zapper/releases/latest/download"
         const val CHECK_INTERVAL = 60 * 60_000L
     }
 }

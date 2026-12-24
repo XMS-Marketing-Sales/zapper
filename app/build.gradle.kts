@@ -18,6 +18,12 @@ android {
         targetSdk = 35
         versionCode = (System.getenv("ZAPPER_VERSION_CODE") ?: System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.2.$versionCode"
+
+        // The emulator check points an old copy of the app at a local server instead.
+        val testUpdates: String? = System.getenv("ZAPPER_TEST_UPDATES")
+        val updates = testUpdates ?: "https://github.com/XMS-Marketing-Sales/zapper/releases/latest/download"
+        buildConfigField("String", "UPDATES", "\"$updates\"")
+        manifestPlaceholders["cleartext"] = (testUpdates != null).toString()
     }
 
     signingConfigs {
@@ -46,7 +52,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 
 kotlin {

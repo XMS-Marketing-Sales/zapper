@@ -30,5 +30,6 @@ jobs:
           jq -e '.conclusion == "success" and .headBranch == "main" and .workflowName == "Build"' run.json
       - run: gh run download "$RUN" --name zapper
       # The installed app compares this number, the APK's version code, with its own.
-      - run: jq --arg tag "$TAG" '{code: .number, name: $tag}' run.json > version.json
+      - run: |
+          jq --arg tag "$TAG" '{code: .number, name: $tag}' run.json > version.json
       - run: gh release create "$TAG" zapper.apk version.json --title "Zapper $TAG" --notes "Signed APK for Android TV and Google TV, built from $(jq -r .headSha run.json)."

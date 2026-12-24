@@ -96,8 +96,13 @@ adb shell settings put secure accessibility_enabled 0
 adb shell settings delete secure enabled_accessibility_services
 adb shell am force-stop $PKG
 
-# Update button: an old copy of the app must offer the newest release and install it.
+# Update button: an old copy of the app must offer this build, served from here, and install it.
 version() { adb shell dumpsys package $PKG | grep -m1 -o 'versionCode=[0-9]*'; }
+mkdir -p served
+cp zapper.apk served/
+echo "{\"code\": $GITHUB_RUN_NUMBER, \"name\": \"v9.9\"}" > served/version.json
+python3 -m http.server 8000 --directory served > /dev/null 2>&1 &
+server=$!
 adb uninstall $PKG
 adb install old.apk
 adb shell am start -W -n $PKG/.MainActivity
@@ -116,7 +121,8 @@ adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
 adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | sort -u || true
 key DPAD_CENTER; sleep 12
 shot 8e-updated
-echo "After the update: $(version)"
+echo "After the update: $(version), expected $GITHUB_RUN_NUMBER"
+kill $server
 adb shell am force-stop $PKG
 adb install -r zapper.apk
 adb shell am start -W -n $PKG/.MainActivity

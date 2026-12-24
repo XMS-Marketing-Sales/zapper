@@ -31,7 +31,7 @@ jobs:
           ZAPPER_KEYSTORE_PASSWORD: ${{ secrets.ZAPPER_KEYSTORE_PASSWORD }}
         run: |
           # An "old" copy of the app, to try the update button with.
-          ZAPPER_VERSION_CODE=1 ./gradlew :app:assembleRelease --console=plain
+          ZAPPER_VERSION_CODE=1 ZAPPER_TEST_UPDATES=http://10.0.2.2:8000 ./gradlew :app:assembleRelease --console=plain
           if [ -f app/build/outputs/apk/release/app-release.apk ]; then cp app/build/outputs/apk/release/app-release.apk old.apk; fi
           ./gradlew :core:test :app:lintRelease :app:assembleRelease --console=plain
       - name: Check the signature
