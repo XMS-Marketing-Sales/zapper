@@ -86,6 +86,9 @@ install() {
 install zapper-terug.apk "Snel terug"
 install zapper.apk "Zapper"
 
+# Lets Zapper install its own new versions, which it does while nobody is using it.
+tv shell appops set be.zapper.tv REQUEST_INSTALL_PACKAGES allow
+
 # Switch on quick return next to the accessibility services that are already on; the one in Zapper 1.1 is gone.
 say "Snel terug wordt aangezet…"
 current=$(tv shell settings get secure enabled_accessibility_services | tr -d '\r')
@@ -103,4 +106,4 @@ if [ $switched = yes ]; then
 else
   say "Zapper is klaar, maar Snel terug staat nog uit. Zet het aan op de tv: Instellingen > Systeem > Toegankelijkheid > Zapper: snel terug."
 fi
-say "Zet nu op de tv 'Draadloze foutopsporing' weer uit. Nieuwe versies van Zapper installeer je voortaan in Zapper zelf."
+say "Zet nu op de tv 'Draadloze foutopsporing' weer uit. Zapper mag voortaan zelf zijn nieuwe versies installeren."

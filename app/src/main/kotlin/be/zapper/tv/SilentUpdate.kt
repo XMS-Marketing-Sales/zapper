@@ -21,12 +21,14 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Installs a new version while Zapper is not on the screen. From Android 12 an app may update itself
- * without asking; when a TV asks anyway, the update button in the app remains.
+ * without asking, once the user has allowed it to install apps, which Android asks at the first use of
+ * the update button. When a TV asks for confirmation anyway, that button remains.
  */
 class SilentUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val app = applicationContext as ZapperApp
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || app.onScreen) return Result.success()
+        if (!app.packageManager.canRequestPackageInstalls()) return Result.success()
         app.updates.check()
         val update = app.updates.available.value ?: return Result.success()
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

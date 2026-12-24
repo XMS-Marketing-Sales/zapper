@@ -105,6 +105,7 @@ server=$!
 adb shell settings put secure enabled_accessibility_services be.zapper.back/be.zapper.back.ReturnService
 adb uninstall $PKG
 adb install old.apk
+adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow
 adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity
 sleep 15
