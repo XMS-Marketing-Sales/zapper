@@ -34,6 +34,9 @@ shot 5-tomorrow
 key BACK; sleep 1
 key DPAD_UP; key DPAD_UP; key DPAD_UP; key DPAD_UP; sleep 3
 shot 6-wrapped
+key DPAD_LEFT; sleep 4
+shot 6b-apps
+key BACK; sleep 1
 adb shell input keyevent --longpress DPAD_CENTER; sleep 2
 shot 7-links
 key BACK; sleep 1

@@ -11,6 +11,11 @@
         <package android:name="be.vrt.vrtnu" />
         <package android:name="be.vmma.vtm.zenderapp" />
         <package android:name="be.goplay.app" />
+        <!-- The other TV apps, for the apps screen. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+        </intent>
     </queries>
 
     <application

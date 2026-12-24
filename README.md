@@ -13,6 +13,7 @@ public live page, with their own player and adverts. It does not extract, copy o
 | Up / down | Zap through the channels |
 | OK | Open the channel in its official app |
 | Right | Programme guide for today and tomorrow |
+| Left | The other TV apps on the device |
 | Arrows and OK on a website | Move the pointer and click |
 | Hold OK | Choose which kind of link opens the app, set up quick return |
 | Hold Back in another app | Return to Zapper (optional, needs the accessibility switch) |

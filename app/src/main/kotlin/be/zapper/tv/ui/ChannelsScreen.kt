@@ -59,6 +59,7 @@ fun ChannelsScreen(
     onOpen: (Channel) -> Unit,
     onGuide: () -> Unit,
     onLinks: () -> Unit,
+    onApps: () -> Unit,
 ) {
     val channels = Channels.all
     val list = rememberLazyListState(initialFirstVisibleItemIndex = (selected - 2).coerceAtLeast(0))
@@ -102,6 +103,10 @@ fun ChannelsScreen(
                                 val wrapTo = when {
                                     event.key == Key.DirectionUp && index == 0 -> channels.lastIndex
                                     event.key == Key.DirectionDown && index == channels.lastIndex -> 0
+                                    event.key == Key.DirectionLeft -> {
+                                        if (event.type == KeyEventType.KeyDown) onApps()
+                                        return@onPreviewKeyEvent true
+                                    }
                                     event.key == Key.DirectionRight -> {
                                         if (event.type == KeyEventType.KeyDown) onGuide()
                                         return@onPreviewKeyEvent true
@@ -119,7 +124,7 @@ fun ChannelsScreen(
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            "OK: kijken    Rechts: programmagids    OK ingedrukt houden: instellingen",
+            "OK: kijken    Links: apps    Rechts: programmagids    OK ingedrukt houden: instellingen",
             style = Small,
             color = Muted,
         )

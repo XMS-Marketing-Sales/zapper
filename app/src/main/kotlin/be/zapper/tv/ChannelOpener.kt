@@ -36,12 +36,12 @@ class ChannelOpener(private val context: Context, private val settings: LinkSett
             val uri = option.uri
             if (uri != null && start(viewIntent(service, uri))) return OpenResult.LIVE_LINK
         }
-        return if (startApp(service)) OpenResult.APP_ONLY else OpenResult.NOT_INSTALLED
+        return if (startApp(service.packageName)) OpenResult.APP_ONLY else OpenResult.NOT_INSTALLED
     }
 
     /** Opens exactly this link, so it can be tried out. Returns false when the app does not accept it. */
     fun tryOption(service: Service, option: LinkOption): Boolean =
-        option.uri?.let { start(viewIntent(service, it)) } ?: startApp(service)
+        option.uri?.let { start(viewIntent(service, it)) } ?: startApp(service.packageName)
 
     fun isInstalled(service: Service): Boolean = try {
         context.packageManager.getPackageInfo(service.packageName, 0)
@@ -59,10 +59,10 @@ class ChannelOpener(private val context: Context, private val settings: LinkSett
     private fun viewIntent(service: Service, uri: String) =
         Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(service.packageName)
 
-    private fun startApp(service: Service): Boolean {
+    fun startApp(packageName: String): Boolean {
         val packages = context.packageManager
-        val intent = packages.getLeanbackLaunchIntentForPackage(service.packageName)
-            ?: packages.getLaunchIntentForPackage(service.packageName)
+        val intent = packages.getLeanbackLaunchIntentForPackage(packageName)
+            ?: packages.getLaunchIntentForPackage(packageName)
             ?: return false
         return start(intent)
     }
