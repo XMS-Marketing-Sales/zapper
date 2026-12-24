@@ -25,8 +25,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
-                    app.updates.checkIfDue()
-                    delay(15 * MINUTE)
+                    app.updates.check()
+                    delay(60 * MINUTE)
                 }
             }
         }

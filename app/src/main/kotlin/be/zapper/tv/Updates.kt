@@ -28,21 +28,20 @@ data class Update(val code: Long, val name: String)
 class Updates(private val context: Context) {
     private val found = MutableStateFlow<Update?>(null)
     val available: StateFlow<Update?> = found.asStateFlow()
-    private var checkedAt = 0L
 
-    suspend fun checkIfDue() {
-        val now = System.currentTimeMillis()
-        if (now - checkedAt in 0 until CHECK_INTERVAL) return
+    /** Looks for a newer release. Returns false when that is not possible now. */
+    suspend fun check(): Boolean {
         try {
             val version = JSONObject(withContext(Dispatchers.IO) { fetch("version.json") { it.bufferedReader().readText() } })
             val latest = Update(version.getLong("code"), version.getString("name"))
             found.value = latest.takeIf { it.code > installedCode() }
-            checkedAt = now
+            return true
         } catch (e: IOException) {
             Log.w("Zapper", "Failed: update check", e)
         } catch (e: JSONException) {
             Log.w("Zapper", "Failed: update check, unexpected version file", e)
         }
+        return false
     }
 
     /** Downloads the newest release and opens the installer. Returns false when either is impossible. */
@@ -86,7 +85,4 @@ class Updates(private val context: Context) {
         }
     }
 
-    private companion object {
-        const val CHECK_INTERVAL = 60 * 60_000L
-    }
 }

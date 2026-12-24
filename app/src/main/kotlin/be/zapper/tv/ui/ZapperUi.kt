@@ -143,6 +143,16 @@ fun ZapperUi(repository: GuideRepository, updates: Updates, settings: LinkSettin
                         toast("${channel.service.appName} aanvaardt deze link niet")
                     }
                 },
+                onCheckUpdate = {
+                    scope.launch {
+                        val checked = updates.check()
+                        when {
+                            !checked -> toast("Zoeken lukt nu niet. Probeer het later opnieuw.")
+                            updates.available.value == null -> toast("Je hebt de nieuwste versie van Zapper")
+                            else -> update()
+                        }
+                    }
+                },
                 onBack = { screen = Screen.CHANNELS },
             )
             Screen.INSTALL -> InstallScreen(
