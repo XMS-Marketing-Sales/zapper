@@ -19,6 +19,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
@@ -51,6 +52,7 @@ class LivePageActivity : Activity() {
     private var script = ""
     private var seenFor = 0
     private var attempts = 0
+    private var signingIn = false
     private lateinit var curtain: TextView
 
     private val hidePointer = Runnable { if (fullScreen != null) pointer.visibility = View.GONE }
@@ -73,7 +75,24 @@ class LivePageActivity : Activity() {
                     web.evaluateJavascript("__zapperPlayer(true)", null)
                 }
             }
+            web.evaluateJavascript("window.__zapperSignIn && __zapperSignIn()") { onSignIn(it == "true") }
             handler.postDelayed(this, 1000)
+        }
+    }
+
+    /** The viewer signs in on the site itself, once; the web view keeps the session. */
+    private fun onSignIn(asked: Boolean) {
+        if (asked == signingIn) return
+        signingIn = asked
+        handler.removeCallbacks(openCurtain)
+        if (asked) {
+            hint.text = SIGN_IN_HINT
+            openCurtain.run()
+        } else {
+            hint.text = HINT
+            attempts = 0
+            curtain.visibility = View.VISIBLE
+            handler.postDelayed(openCurtain, CURTAIN_MS)
         }
     }
 
@@ -94,7 +113,7 @@ class LivePageActivity : Activity() {
         }
         pointer = PointerView(this)
         hint = TextView(this).apply {
-            text = "Pijltjes: aanwijzer    OK: klikken    Terug: naar Zapper"
+            text = HINT
             textSize = 16f
             setTextColor(Color.WHITE)
             setBackgroundColor(0xDD0B0E14.toInt())
@@ -139,6 +158,8 @@ class LivePageActivity : Activity() {
 
     override fun onPause() {
         if (::web.isInitialized) web.onPause()
+        // Otherwise a session that was just started could be lost when the TV goes off.
+        CookieManager.getInstance().flush()
         super.onPause()
     }
 
@@ -292,6 +313,9 @@ class LivePageActivity : Activity() {
         private const val NAME = "name"
         private const val SECONDS_BEFORE_FULL_SCREEN = 3
         private const val FULL_SCREEN_ATTEMPTS = 4
+        private const val HINT = "Pijltjes: aanwijzer    OK: klikken    Terug: naar Zapper"
+        private const val SIGN_IN_HINT =
+            "Eén keer inloggen: ga met de pijltjes naar een vak en druk OK om te typen    Terug: naar Zapper"
         private const val CURTAIN_MS = 25_000L
         private val POINTER_KEYS = setOf(
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP,

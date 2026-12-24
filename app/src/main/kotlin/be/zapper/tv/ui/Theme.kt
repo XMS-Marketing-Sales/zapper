@@ -31,6 +31,7 @@ val Service.color: Color
         Service.PLAY -> Color(0xFF6B3FD4)
         Service.RAKUTEN -> Color(0xFFBF0000)
         Service.PLEX -> Color(0xFF8A5A00)
+        Service.DAZN -> Color(0xFF242D34)
         Service.WEBSITE -> Color(0xFF00806B)
     }
 

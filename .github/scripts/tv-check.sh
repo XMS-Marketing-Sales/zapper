@@ -47,18 +47,26 @@ key BACK; sleep 1
 adb shell input keyevent --longpress DPAD_CENTER; sleep 2
 shot 7-links
 key BACK; sleep 1
-for _ in 1 2; do key DPAD_UP; done
+for _ in 1 2 3; do key DPAD_UP; done
 # The channels that open on their own website, from the bottom of the list up.
-for site in wtv focus themax plattelandstv bruzz ring avs tvoost trendsz; do
+for site in wtv focus themax dobbit plattelandstv bruzz ring avs tvoost trendsz; do
   key DPAD_CENTER; sleep 4
   if [ $site = wtv ]; then shot site-wtv-start; fi
   sleep 20
   shot "site-$site"
   if [ $site = wtv ]; then sleep 15; shot site-wtv-later; fi
+  if [ $site = plattelandstv ]; then
+    # Signed out, the sign-in page must show, and its e-mail box must accept typing.
+    key DPAD_UP; for _ in $(seq 6); do key DPAD_UP; done
+    shot site-signin-pointer
+    key DPAD_CENTER; sleep 3; adb shell input text test; sleep 2
+    shot site-signin-typing
+    if adb shell dumpsys input_method | grep -q "mInputShown=true"; then key BACK; fi
+  fi
   key BACK; sleep 1
   key DPAD_UP
 done
-for _ in $(seq 11); do key DPAD_DOWN; done
+for _ in $(seq 13); do key DPAD_DOWN; done
 key DPAD_DOWN; sleep 1
 key DPAD_CENTER; sleep 2
 shot 8-install

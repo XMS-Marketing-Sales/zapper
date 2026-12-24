@@ -7,6 +7,7 @@ enum class Service(val appName: String, val packageName: String) {
     PLAY("Play", "be.goplay.app"),
     RAKUTEN("Rakuten TV", "tv.wuaki.apptv"),
     PLEX("Plex", "com.plexapp.android"),
+    DAZN("DAZN", "com.dazn"),
     WEBSITE("de website van de zender", ""),
 }
 
@@ -55,14 +56,17 @@ object Channels {
             .copy(info = "Doorlopend de recentste programma's"),
         website("bruzz", "BRUZZ", "https://www.bruzz.be/live/popup/#/bruzz/watch", ".video-player iframe"),
         // Not live: its programmes on demand, on the free platform of the Flemish theme channels.
-        website("plattelandstv", "PlattelandsTv", "https://www.themax.be/content-partner/plattelands-tv", null)
-            .copy(info = "Op aanvraag via Themax, met een Themax-account"),
+        website("plattelandstv", "PlattelandsTv", "https://www.themax.be/content-partner/plattelands-tv", "#video-player")
+            .copy(info = "Programma's via Themax, met een Themax-account"),
+        website("dobbit", "Dobbit TV", "https://www.themax.be/content-partner/dobbit", "#video-player")
+            .copy(info = "Programma's via Themax, met een Themax-account"),
         website("themax", "Themax", "https://www.themax.be/home", null)
             .copy(info = "Op aanvraag, met een Themax-account"),
         website("focus", "Focus", "https://focus-wtv.be/focus-live", ".Livestream-item iframe"),
         website("wtv", "WTV", "https://focus-wtv.be/wtv-live", ".Livestream-item iframe"),
         app(Service.RAKUTEN, "Gratis zenders en films, ook huurfilms"),
         app(Service.PLEX, "Gratis films, series en zenders"),
+        app(Service.DAZN, "Sport, met een DAZN-abonnement"),
     )
 
     val guideIds: Set<String> = all.flatMap { it.guideIds }.toSet()

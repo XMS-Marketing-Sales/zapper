@@ -2,7 +2,8 @@
  * Runs in a broadcaster's live page and in the player frames in it, and does what a viewer would
  * otherwise do with the pointer: refuse optional cookies, press play and turn the sound on.
  * __zapperPlayer(false) tells whether the player is ready to be shown full screen,
- * __zapperPlayer(true) makes it full screen. It never accepts cookies and never touches adverts.
+ * __zapperPlayer(true) makes it full screen, and __zapperSignIn() tells whether the site asks the
+ * viewer to sign in; that is left to the viewer. It never accepts cookies and never touches adverts.
  */
 window.__zapperPlayer || (() => {
   const selector = '__SELECTOR__';
@@ -99,13 +100,38 @@ window.__zapperPlayer || (() => {
     if (e.isTrusted && audibleSince && Date.now() - audibleSince > 5000) userDecides = true;
   }, true);
 
+  // Themax has programmes on demand instead of a live channel: start one of those that the page of
+  // the channel puts first, a different one each time. Signed out, the same button leads to the
+  // sign-in page, and Themax returns here afterwards. Never presses a button that asks for money.
+  const onDemand = top && selector && location.hostname.endsWith('themax.be');
+  const signIn = () => onDemand && location.pathname.startsWith('/auth');
+  const PAID = /abonne|betaal|koop|huur|subscribe|rent|buy/i;
+  let path = '';
+  let pathSince = 0;
+  let starts = 0;
+  const startProgramme = () => {
+    if (location.pathname !== path) {
+      path = location.pathname;
+      pathSince = Date.now();
+      starts = 0;
+    }
+    if (signIn() || document.querySelector(selector + ' video') || Date.now() - pathSince < 4000 * (starts + 1) || starts >= 4) return;
+    const buttons = [...document.querySelectorAll('button.play')].filter((b) =>
+      visible(b) && !PAID.test(b.textContent) && !b.closest('.slick-cloned'));
+    if (!buttons.length) return;
+    starts++;
+    buttons[Math.floor(Math.random() * buttons.length)].click();
+  };
+
   setInterval(() => {
     try {
       if (top && Date.now() - started < LOOK_FOR_COOKIES_MS) refuseCookies();
+      if (onDemand) startProgramme();
       if (top || selector.includes('iframe')) { play(); sound(); }
     } catch (e) { console.log('Zapper: ' + e); }
   }, 1000);
 
+  window.__zapperSignIn = signIn;
   window.__zapperPlayer = (fullScreen) => {
     const box = top && screen();
     if (!box) return false;

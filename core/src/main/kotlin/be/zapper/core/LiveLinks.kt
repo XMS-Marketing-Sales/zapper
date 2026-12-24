@@ -21,7 +21,7 @@ object LiveLinks {
             LinkOption("web", "Weblink play.tv", webPage(service, slug)),
         )
         // These have no known link to a live channel, so they open on their start screen.
-        Service.RAKUTEN, Service.PLEX, Service.WEBSITE -> emptyList()
+        Service.RAKUTEN, Service.PLEX, Service.DAZN, Service.WEBSITE -> emptyList()
     }.let { links -> if (service == Service.WEBSITE) links else links + LinkOption(APP_ONLY, "Alleen de app openen", null) }
 
     /** The preferred option first, then the others in order, always ending with opening the app. */
@@ -39,6 +39,7 @@ object LiveLinks {
         Service.PLAY -> "https://www.play.tv/live-kijken/$slug"
         Service.RAKUTEN -> "https://www.rakuten.tv/be"
         Service.PLEX -> "https://watch.plex.tv/live-tv"
+        Service.DAZN -> "https://www.dazn.com/nl-BE/welcome"
         Service.WEBSITE -> slug
     }
 }

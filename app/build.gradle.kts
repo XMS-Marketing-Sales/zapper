@@ -17,7 +17,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("ZAPPER_VERSION_CODE") ?: System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "1.4.$versionCode"
+        versionName = "1.5.$versionCode"
 
         // The emulator check points an old copy of the app at a local server instead.
         val testUpdates: String? = System.getenv("ZAPPER_TEST_UPDATES")
