@@ -115,10 +115,10 @@ class CoreTest {
     }
 
     @Test
-    fun `website channels have a secure address and a player to look for`() {
+    fun `website channels have a secure address`() {
         val pages = Channels.all.filter { it.service == Service.WEBSITE }.flatMap { it.livePages }
         assertTrue(pages.isNotEmpty())
-        assertTrue(pages.all { LiveLinks.webPage(Service.WEBSITE, it.slug).startsWith("https://") && !it.player.isNullOrBlank() })
+        assertTrue(pages.all { LiveLinks.webPage(Service.WEBSITE, it.slug).startsWith("https://") && it.player != "" })
     }
 
     @Test

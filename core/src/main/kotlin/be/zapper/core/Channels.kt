@@ -11,7 +11,8 @@ enum class Service(val appName: String, val packageName: String) {
 /**
  * A live page on the broadcaster's own site. A channel can have several, because Play temporarily
  * swaps Play Reality for a seasonal channel; [name] overrides the channel name while it is active.
- * For [Service.WEBSITE] the [slug] is the full address and [player] the CSS selector of its live player.
+ * For [Service.WEBSITE] the [slug] is the full address and [player] the CSS selector of its player,
+ * or null when a video has to be picked first.
  */
 data class LivePage(val slug: String, val name: String? = null, val player: String? = null)
 
@@ -48,6 +49,8 @@ object Channels {
         website("avs", "AVS", "https://avs.be/avs-nieuws", "iframe[src*=clevercast]"),
         website("ring", "Ring", "https://www.ringtv.be/kijk-ring", ".shaka-container"),
         website("bruzz", "BRUZZ", "https://www.bruzz.be/live/popup/#/bruzz/watch", ".video-player iframe"),
+        // Not live: its programmes on demand, on the free platform of the Flemish theme channels.
+        website("plattelandstv", "PlattelandsTv", "https://www.themax.be/content-partner/plattelands-tv", null),
         website("focus", "Focus", "https://focus-wtv.be/focus-live", ".Livestream-item iframe"),
         website("wtv", "WTV", "https://focus-wtv.be/wtv-live", ".Livestream-item iframe"),
     )
@@ -57,6 +60,6 @@ object Channels {
     private fun channel(id: String, name: String, service: Service, slug: String, vararg guideIds: String) =
         Channel(id, name, service, listOf(LivePage(slug)), guideIds.toList())
 
-    private fun website(id: String, name: String, url: String, player: String, vararg guideIds: String) =
+    private fun website(id: String, name: String, url: String, player: String?, vararg guideIds: String) =
         Channel(id, name, Service.WEBSITE, listOf(LivePage(url, player = player)), guideIds.toList())
 }
