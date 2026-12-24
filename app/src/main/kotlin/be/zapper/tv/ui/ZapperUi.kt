@@ -1,0 +1,101 @@
+package be.zapper.tv.ui
+
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import be.zapper.core.Channel
+import be.zapper.core.Channels
+import be.zapper.core.LiveLinks
+import be.zapper.tv.ChannelOpener
+import be.zapper.tv.GuideRepository
+import be.zapper.tv.LinkSettings
+import be.zapper.tv.OpenResult
+import kotlinx.coroutines.delay
+
+private enum class Screen { CHANNELS, GUIDE, LINKS, INSTALL }
+
+@Composable
+fun ZapperUi(repository: GuideRepository, settings: LinkSettings, opener: ChannelOpener) {
+    val state by repository.state.collectAsStateWithLifecycle()
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(10_000)
+        }
+    }
+
+    var screen by rememberSaveable { mutableStateOf(Screen.CHANNELS) }
+    var selected by rememberSaveable { mutableIntStateOf(0) }
+    val channel = Channels.all[selected]
+    val context = LocalContext.current
+
+    fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+
+    fun open(target: Channel) {
+        when (opener.open(target, state.livePage(target).slug)) {
+            OpenResult.LIVE_LINK -> Unit
+            OpenResult.APP_ONLY -> toast("Kies de zender in de app")
+            OpenResult.NOT_INSTALLED -> screen = Screen.INSTALL
+        }
+    }
+
+    BackHandler(enabled = screen != Screen.CHANNELS) { screen = Screen.CHANNELS }
+
+    Box(Modifier.fillMaxSize().background(Background).padding(horizontal = 40.dp, vertical = 24.dp)) {
+        when (screen) {
+            Screen.CHANNELS -> ChannelsScreen(
+                state = state,
+                now = now,
+                selected = selected,
+                onSelect = { selected = it },
+                onOpen = ::open,
+                onGuide = { screen = Screen.GUIDE },
+                onLinks = { screen = Screen.LINKS },
+            )
+            Screen.GUIDE -> GuideScreen(
+                name = state.livePage(channel).name ?: channel.name,
+                guide = state.guide[channel],
+                now = now,
+                onOpen = { open(channel) },
+                onClose = { screen = Screen.CHANNELS },
+            )
+            Screen.LINKS -> LinksScreen(
+                channel = channel,
+                options = LiveLinks.options(channel.service, state.livePage(channel).slug),
+                preferred = settings.preferred(channel.service),
+                onTry = { option ->
+                    if (!opener.isInstalled(channel.service)) {
+                        screen = Screen.INSTALL
+                    } else if (opener.tryOption(channel.service, option)) {
+                        settings.prefer(channel.service, option.id)
+                        if (option.uri == null) toast("Kies de zender in de app")
+                    } else {
+                        toast("${channel.service.appName} aanvaardt deze link niet")
+                    }
+                },
+            )
+            Screen.INSTALL -> InstallScreen(
+                service = channel.service,
+                onInstall = { if (!opener.openStore(channel.service)) toast("De Play Store kan niet geopend worden") },
+                onBack = { screen = Screen.CHANNELS },
+            )
+        }
+    }
+}

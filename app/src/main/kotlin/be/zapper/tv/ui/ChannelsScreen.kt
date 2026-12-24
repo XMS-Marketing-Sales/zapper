@@ -1,0 +1,246 @@
+package be.zapper.tv.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Text
+import be.zapper.core.Channel
+import be.zapper.core.ChannelGuide
+import be.zapper.core.Channels
+import be.zapper.tv.GuideState
+import coil.compose.AsyncImage
+import kotlinx.coroutines.launch
+
+@Composable
+fun ChannelsScreen(
+    state: GuideState,
+    now: Long,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    onOpen: (Channel) -> Unit,
+    onGuide: () -> Unit,
+    onLinks: () -> Unit,
+) {
+    val channels = Channels.all
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = (selected - 2).coerceAtLeast(0))
+    val focus = remember { List(channels.size) { FocusRequester() } }
+    val scope = rememberCoroutineScope()
+
+    suspend fun jumpTo(index: Int) {
+        list.scrollToItem((index - 2).coerceAtLeast(0))
+        withFrameNanos { }
+        runCatching { focus[index].requestFocus() }
+    }
+    LaunchedEffect(Unit) { jumpTo(selected) }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Zapper", style = Heading, color = Accent)
+            Spacer(Modifier.width(20.dp))
+            Text(status(state), style = Small, color = Muted, modifier = Modifier.weight(1f))
+            Text(clock(now), style = Heading, color = Bright)
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.weight(1f)) {
+            LazyColumn(
+                state = list,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            ) {
+                itemsIndexed(channels, key = { _, c -> c.id }) { index, channel ->
+                    ChannelRow(
+                        number = index + 1,
+                        name = state.livePage(channel).name ?: channel.name,
+                        channel = channel,
+                        guide = state.guide[channel],
+                        now = now,
+                        onClick = { onOpen(channel) },
+                        onLongClick = onLinks,
+                        modifier = Modifier
+                            .focusRequester(focus[index])
+                            .onFocusChanged { if (it.isFocused) onSelect(index) }
+                            .onPreviewKeyEvent { event ->
+                                val wrapTo = when {
+                                    event.key == Key.DirectionUp && index == 0 -> channels.lastIndex
+                                    event.key == Key.DirectionDown && index == channels.lastIndex -> 0
+                                    event.key == Key.DirectionRight -> {
+                                        if (event.type == KeyEventType.KeyDown) onGuide()
+                                        return@onPreviewKeyEvent true
+                                    }
+                                    else -> return@onPreviewKeyEvent false
+                                }
+                                if (event.type == KeyEventType.KeyDown) scope.launch { jumpTo(wrapTo) }
+                                true
+                            },
+                    )
+                }
+            }
+            Spacer(Modifier.width(28.dp))
+            Details(state.guide[channels[selected]], now, Modifier.width(290.dp).fillMaxHeight())
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "OK: kijken    Rechts: programmagids    OK ingedrukt houden: link van de app kiezen",
+            style = Small,
+            color = Muted,
+        )
+    }
+}
+
+private fun status(state: GuideState): String = when {
+    state.loading && state.guide.channels.isEmpty() -> "Programmagids wordt opgehaald…"
+    state.failed && state.checkedAt == 0L -> "Programmagids niet bereikbaar. Zenders openen werkt wel."
+    state.failed -> "Programmagids niet bereikbaar, laatste versie van ${clock(state.checkedAt)}"
+    state.checkedAt > 0 -> "Programmagids gecontroleerd om ${clock(state.checkedAt)}"
+    else -> ""
+}
+
+@Composable
+private fun ChannelRow(
+    number: Int,
+    name: String,
+    channel: Channel,
+    guide: ChannelGuide,
+    now: Long,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier,
+) {
+    val current = guide.now(now)
+    val next = guide.next(now)
+    FocusCard(onClick = onClick, onLongClick = onLongClick, modifier = modifier.fillMaxWidth().height(78.dp)) { focused ->
+        val muted = if (focused) MutedOnFocused else Muted
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("$number", style = RowTitle, color = muted, textAlign = TextAlign.End, modifier = Modifier.width(26.dp))
+            Spacer(Modifier.width(14.dp))
+            Logo(name, guide.logoUrl.takeIf { name == channel.name }, channel)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        current?.title ?: name,
+                        style = RowTitle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (current != null) {
+                        Spacer(Modifier.width(10.dp))
+                        Text("${clock(current.start)} - ${clock(current.stop)}", style = Small, color = muted)
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                if (current != null) {
+                    Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(if (focused) Color(0xFFC3CAD8) else Track)) {
+                        Box(Modifier.fillMaxWidth(current.progressAt(now)).height(4.dp).background(channel.service.color))
+                    }
+                    Spacer(Modifier.height(4.dp))
+                }
+                Text(
+                    next?.let { "Daarna ${clock(it.start)}  ${it.title}" } ?: "Geen programma-informatie",
+                    style = Small,
+                    color = muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** The channel logo from the guide, on a light tile; the channel name when there is no logo. */
+@Composable
+private fun Logo(name: String, url: String?, channel: Channel) {
+    var loaded by remember(url) { mutableStateOf(false) }
+    Box(
+        Modifier.size(width = 84.dp, height = 52.dp).clip(RoundedCornerShape(6.dp))
+            .background(if (loaded) Color.White else channel.service.color),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (!loaded) {
+            Text(name, style = Small, color = Color.White, textAlign = TextAlign.Center, maxLines = 2)
+        }
+        if (url != null) {
+            AsyncImage(
+                model = url,
+                contentDescription = name,
+                contentScale = ContentScale.Fit,
+                onSuccess = { loaded = true },
+                modifier = Modifier.fillMaxSize().padding(5.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Details(guide: ChannelGuide, now: Long, modifier: Modifier) {
+    val programme = guide.now(now)
+    Column(modifier.clip(RoundedCornerShape(10.dp)).background(Panel)) {
+        if (programme == null) {
+            Text(
+                "Voor deze zender is er nu geen programma-informatie.",
+                style = Body,
+                color = Muted,
+                modifier = Modifier.padding(18.dp),
+            )
+            return@Column
+        }
+        if (programme.imageUrl != null) {
+            AsyncImage(
+                model = programme.imageUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+            )
+        }
+        Column(Modifier.padding(18.dp)) {
+            Text(programme.title, style = RowTitle, color = Bright, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(4.dp))
+            Text("${clock(programme.start)} - ${clock(programme.stop)}", style = Small, color = Accent)
+            Spacer(Modifier.height(8.dp))
+            Text(programme.description, style = Body, color = Muted, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}

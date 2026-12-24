@@ -1,0 +1,36 @@
+package be.zapper.tv.ui
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import be.zapper.core.Service
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+val Background = Color(0xFF0B0E14)
+val Panel = Color(0xFF161B26)
+val Focused = Color(0xFFF2F4F8)
+val OnFocused = Color(0xFF0B0E14)
+val Bright = Color(0xFFF2F4F8)
+val Muted = Color(0xFFA9B2C3)
+val MutedOnFocused = Color(0xFF465064)
+val Accent = Color(0xFFFFB627)
+val Track = Color(0xFF39425A)
+
+val Heading = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
+val RowTitle = TextStyle(fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold)
+val Body = TextStyle(fontSize = 16.sp, lineHeight = 22.sp)
+val Small = TextStyle(fontSize = 15.sp, lineHeight = 19.sp)
+
+val Service.color: Color
+    get() = when (this) {
+        Service.VRT_MAX -> Color(0xFF1E64C8)
+        Service.VTM_GO -> Color(0xFFD5122E)
+        Service.PLAY -> Color(0xFF6B3FD4)
+    }
+
+private val CLOCK = DateTimeFormatter.ofPattern("HH:mm")
+
+fun clock(at: Long): String = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(CLOCK)
