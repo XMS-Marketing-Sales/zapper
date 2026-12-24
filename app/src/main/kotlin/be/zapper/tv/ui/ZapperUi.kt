@@ -27,7 +27,6 @@ import be.zapper.tv.ChannelOpener
 import be.zapper.tv.GuideRepository
 import be.zapper.tv.LinkSettings
 import be.zapper.tv.OpenResult
-import be.zapper.tv.ReturnService
 import be.zapper.tv.StreamTitle
 import be.zapper.tv.Updates
 import kotlinx.coroutines.delay
@@ -134,7 +133,6 @@ fun ZapperUi(repository: GuideRepository, updates: Updates, settings: LinkSettin
                 version = version,
                 options = LiveLinks.options(channel.service, state.livePage(channel).slug),
                 preferred = settings.preferred(channel.service),
-                returnEnabled = ReturnService.isEnabled(context),
                 onTry = { option ->
                     if (!opener.isInstalled(channel.service)) {
                         install(channel.service.appName, channel.service.packageName)
@@ -145,10 +143,7 @@ fun ZapperUi(repository: GuideRepository, updates: Updates, settings: LinkSettin
                         toast("${channel.service.appName} aanvaardt deze link niet")
                     }
                 },
-                onReturnSetup = {
-                    if (opener.openAccessibilitySettings()) toast("Kies Zapper: snel terug, en zet het aan")
-                    else toast("Open Instellingen, Systeem, Toegankelijkheid")
-                },
+                onBack = { screen = Screen.CHANNELS },
             )
             Screen.INSTALL -> InstallScreen(
                 appName = missing.first,
