@@ -27,6 +27,7 @@ import be.zapper.tv.GuideRepository
 import be.zapper.tv.LinkSettings
 import be.zapper.tv.OpenResult
 import be.zapper.tv.ReturnService
+import be.zapper.tv.StreamTitle
 import kotlinx.coroutines.delay
 
 private enum class Screen { CHANNELS, GUIDE, LINKS, INSTALL, APPS, FILMS }
@@ -44,16 +45,30 @@ fun ZapperUi(repository: GuideRepository, settings: LinkSettings, opener: Channe
 
     var screen by rememberSaveable { mutableStateOf(Screen.CHANNELS) }
     var selected by rememberSaveable { mutableIntStateOf(0) }
+    var missing by rememberSaveable { mutableStateOf("" to "") }
     val channel = Channels.all[selected]
     val context = LocalContext.current
 
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
 
+    fun install(appName: String, packageName: String) {
+        missing = appName to packageName
+        screen = Screen.INSTALL
+    }
+
+    fun open(title: StreamTitle) {
+        when (opener.open(title)) {
+            OpenResult.LIVE_LINK -> Unit
+            OpenResult.APP_ONLY -> toast("Zoek ${title.title} in de app")
+            OpenResult.NOT_INSTALLED -> install(title.service.appName, title.service.packageName)
+        }
+    }
+
     fun open(target: Channel) {
         when (opener.open(target, state.livePage(target))) {
             OpenResult.LIVE_LINK -> Unit
             OpenResult.APP_ONLY -> toast("Kies de zender in de app")
-            OpenResult.NOT_INSTALLED -> screen = Screen.INSTALL
+            OpenResult.NOT_INSTALLED -> install(target.service.appName, target.service.packageName)
         }
     }
 
@@ -66,7 +81,7 @@ fun ZapperUi(repository: GuideRepository, settings: LinkSettings, opener: Channe
                 now = now,
                 selected = selected,
                 onSelect = { selected = it },
-                onOpen = ::open,
+                onOpen = { open(it) },
                 onGuide = { screen = Screen.GUIDE },
                 onLinks = { screen = Screen.LINKS },
                 onApps = { screen = Screen.APPS },
@@ -75,6 +90,7 @@ fun ZapperUi(repository: GuideRepository, settings: LinkSettings, opener: Channe
             Screen.FILMS -> FilmsScreen(
                 state = state,
                 now = now,
+                onOpenTitle = { open(it) },
                 onOpen = { pick ->
                     selected = Channels.all.indexOf(pick.channel)
                     if (!pick.programme.isOnAt(now)) toast("${pick.programme.title} begint om ${clock(pick.programme.start)}")
@@ -100,7 +116,7 @@ fun ZapperUi(repository: GuideRepository, settings: LinkSettings, opener: Channe
                 returnEnabled = ReturnService.isEnabled(context),
                 onTry = { option ->
                     if (!opener.isInstalled(channel.service)) {
-                        screen = Screen.INSTALL
+                        install(channel.service.appName, channel.service.packageName)
                     } else if (opener.tryOption(channel.service, option)) {
                         settings.prefer(channel.service, option.id)
                         if (option.uri == null) toast("Kies de zender in de app")
@@ -114,8 +130,8 @@ fun ZapperUi(repository: GuideRepository, settings: LinkSettings, opener: Channe
                 },
             )
             Screen.INSTALL -> InstallScreen(
-                service = channel.service,
-                onInstall = { if (!opener.openStore(channel.service)) toast("De Play Store kan niet geopend worden") },
+                appName = missing.first,
+                onInstall = { if (!opener.openStore(missing.second)) toast("De Play Store kan niet geopend worden") },
                 onBack = { screen = Screen.CHANNELS },
             )
         }

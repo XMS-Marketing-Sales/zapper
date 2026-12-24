@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import be.zapper.core.Channel
 import be.zapper.core.LinkOption
-import be.zapper.core.Service
 
 /** Lets the user try each link of an app; the last one tried is used for all channels of that app. */
 @Composable
@@ -47,10 +46,10 @@ fun LinksScreen(channel: Channel, options: List<LinkOption>, preferred: String?,
 }
 
 @Composable
-fun InstallScreen(service: Service, onInstall: () -> Unit, onBack: () -> Unit) {
+fun InstallScreen(appName: String, onInstall: () -> Unit, onBack: () -> Unit) {
     Choices(
-        title = "${service.appName} is nog niet geïnstalleerd",
-        text = "Installeer de app uit de Play Store en meld je daar één keer aan. Daarna opent Zapper de zender.",
+        title = "$appName is nog niet geïnstalleerd",
+        text = "Installeer de app uit de Play Store en meld je daar één keer aan. Daarna opent Zapper ze rechtstreeks.",
         choices = listOf("Open de Play Store" to onInstall, "Terug naar de zenders" to onBack),
     )
 }

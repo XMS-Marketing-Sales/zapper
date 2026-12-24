@@ -36,6 +36,8 @@ key DPAD_UP; key DPAD_UP; key DPAD_UP; sleep 1
 shot 5b-films-row
 key DPAD_CENTER; sleep 5
 shot 5c-films
+key DPAD_UP; sleep 1
+shot 5d-streaming
 key BACK; sleep 1
 key DPAD_UP; key DPAD_UP; sleep 3
 shot 6-wrapped

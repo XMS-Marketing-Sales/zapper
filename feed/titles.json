@@ -1,0 +1,8 @@
+{
+  "titles": [
+    {"service": "netflix", "title": "Proxies", "note": "Netflix, in de Belgische top 10", "links": ["https://www.netflix.com/title/82061938?source=30"]},
+    {"service": "netflix", "title": "Bad Day", "note": "Netflix, in de Belgische top 10", "links": ["https://www.netflix.com/title/81481306?source=30"]},
+    {"service": "streamz", "title": "Tulsa King", "note": "Streamz, serie", "links": ["streamz://www.streamz.be/streamz/tulsa-king~f7e5da62-9209-4c83-95d2-0b58126de24c", "https://www.streamz.be/streamz/tulsa-king~f7e5da62-9209-4c83-95d2-0b58126de24c"]},
+    {"service": "streamz", "title": "Marshals", "note": "Streamz, serie", "links": ["streamz://www.streamz.be/streamz/marshals~254845b3-e102-4f4b-bd5a-51dcbdc5a8b3", "https://www.streamz.be/streamz/marshals~254845b3-e102-4f4b-bd5a-51dcbdc5a8b3"]}
+  ]
+}

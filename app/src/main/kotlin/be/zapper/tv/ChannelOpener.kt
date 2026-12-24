@@ -34,30 +34,45 @@ class ChannelOpener(private val context: Context, private val settings: LinkSett
         if (!isInstalled(service)) return OpenResult.NOT_INSTALLED
         for (option in LiveLinks.attempts(service, page.slug, settings.preferred(service))) {
             val uri = option.uri
-            if (uri != null && start(viewIntent(service, uri))) return OpenResult.LIVE_LINK
+            if (uri != null && start(viewIntent(service.packageName, uri))) return OpenResult.LIVE_LINK
         }
         return if (startApp(service.packageName)) OpenResult.APP_ONLY else OpenResult.NOT_INSTALLED
     }
 
     /** Opens exactly this link, so it can be tried out. Returns false when the app does not accept it. */
     fun tryOption(service: Service, option: LinkOption): Boolean =
-        option.uri?.let { start(viewIntent(service, it)) } ?: startApp(service.packageName)
+        option.uri?.let { start(viewIntent(service.packageName, it)) } ?: startApp(service.packageName)
 
-    fun isInstalled(service: Service): Boolean = try {
-        context.packageManager.getPackageInfo(service.packageName, 0)
+    /** Opens a title in its streaming app; when no link is accepted, only the app. */
+    fun open(title: StreamTitle): OpenResult {
+        val packageName = title.service.packageName
+        if (!isInstalled(packageName)) return OpenResult.NOT_INSTALLED
+        for (link in title.links) {
+            val intent = viewIntent(packageName, link)
+            // Netflix only goes to the title when it is told that a launcher sent it there.
+            if (title.service == StreamService.NETFLIX) intent.putExtra("source", "30")
+            if (start(intent)) return OpenResult.LIVE_LINK
+        }
+        return if (startApp(packageName)) OpenResult.APP_ONLY else OpenResult.NOT_INSTALLED
+    }
+
+    fun isInstalled(service: Service): Boolean = isInstalled(service.packageName)
+
+    private fun isInstalled(packageName: String): Boolean = try {
+        context.packageManager.getPackageInfo(packageName, 0)
         true
     } catch (_: PackageManager.NameNotFoundException) {
         false
     }
 
-    fun openStore(service: Service): Boolean =
-        start(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${service.packageName}"))) ||
-            start(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${service.packageName}")))
+    fun openStore(packageName: String): Boolean =
+        start(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))) ||
+            start(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$packageName")))
 
     fun openAccessibilitySettings(): Boolean = start(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
 
-    private fun viewIntent(service: Service, uri: String) =
-        Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(service.packageName)
+    private fun viewIntent(packageName: String, uri: String) =
+        Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(packageName)
 
     fun startApp(packageName: String): Boolean {
         val packages = context.packageManager

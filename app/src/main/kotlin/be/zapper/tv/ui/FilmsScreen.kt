@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -24,17 +27,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import be.zapper.core.Kind
 import be.zapper.core.Pick
 import be.zapper.tv.GuideState
+import be.zapper.tv.StreamTitle
+import be.zapper.tv.StreamTitles
 import java.time.ZoneId
 
 /** Films and new series on all channels, from what is on now to the end of tomorrow. */
 @Composable
-fun FilmsScreen(state: GuideState, now: Long, onOpen: (Pick) -> Unit, onClose: () -> Unit) {
+fun FilmsScreen(
+    state: GuideState,
+    now: Long,
+    onOpen: (Pick) -> Unit,
+    onOpenTitle: (StreamTitle) -> Unit,
+    onClose: () -> Unit,
+) {
+    val context = LocalContext.current
+    val titles by produceState(emptyList<StreamTitle>()) { value = StreamTitles(context).load() }
     val zone = ZoneId.systemDefault()
     val picks = remember(state.guide, now / 60_000) { state.guide.picks(now, zone) }
     var focused by rememberSaveable { mutableIntStateOf(0) }
@@ -57,6 +71,29 @@ fun FilmsScreen(state: GuideState, now: Long, onOpen: (Pick) -> Unit, onClose: (
                 }
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f).fillMaxHeight()) {
+                if (titles.isNotEmpty()) {
+                    item(key = "streaming") {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(titles, key = { "${it.service} ${it.title}" }) { title ->
+                                FocusCard(
+                                    onClick = { onOpenTitle(title) },
+                                    modifier = Modifier.width(220.dp).onFocusChanged { if (it.isFocused) focused = -1 },
+                                ) { active ->
+                                    Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                                        Text(title.title, style = RowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(
+                                            title.note,
+                                            style = Small,
+                                            color = if (active) MutedOnFocused else Muted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 itemsIndexed(picks, key = { _, p -> "${p.channel.id} ${p.programme.start}" }) { index, pick ->
                     val programme = pick.programme
                     val live = programme.isOnAt(now)
