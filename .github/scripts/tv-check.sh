@@ -50,14 +50,11 @@ key BACK; sleep 1
 for _ in 1 2; do key DPAD_UP; done
 # The channels that open on their own website, from the bottom of the list up.
 for site in wtv focus themax plattelandstv bruzz ring avs tvoost trendsz; do
-  key DPAD_CENTER; sleep 20
+  key DPAD_CENTER; sleep 4
+  if [ $site = wtv ]; then shot site-wtv-start; fi
+  sleep 20
   shot "site-$site"
   if [ $site = wtv ]; then sleep 15; shot site-wtv-later; fi
-  if [ $site = tvoost ]; then
-    # Move the pointer to "Weigeren" in the cookie question, after which the player should go full screen.
-    adb shell input keyevent $(printf 'DPAD_RIGHT %.0s' $(seq 29)); key DPAD_CENTER; sleep 14
-    shot site-tvoost-refused
-  fi
   key BACK; sleep 1
   key DPAD_UP
 done

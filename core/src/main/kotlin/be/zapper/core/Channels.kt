@@ -56,9 +56,9 @@ object Channels {
         website("bruzz", "BRUZZ", "https://www.bruzz.be/live/popup/#/bruzz/watch", ".video-player iframe"),
         // Not live: its programmes on demand, on the free platform of the Flemish theme channels.
         website("plattelandstv", "PlattelandsTv", "https://www.themax.be/content-partner/plattelands-tv", null)
-            .copy(info = "Programma's op aanvraag, via Themax"),
+            .copy(info = "Op aanvraag via Themax, met een Themax-account"),
         website("themax", "Themax", "https://www.themax.be/home", null)
-            .copy(info = "PlattelandsTv, MENT, Dobbit en Sportmaxx op aanvraag"),
+            .copy(info = "Op aanvraag, met een Themax-account"),
         website("focus", "Focus", "https://focus-wtv.be/focus-live", ".Livestream-item iframe"),
         website("wtv", "WTV", "https://focus-wtv.be/wtv-live", ".Livestream-item iframe"),
         app(Service.RAKUTEN, "Gratis zenders en films, ook huurfilms"),
