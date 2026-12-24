@@ -45,8 +45,9 @@ key BACK; sleep 1
 adb shell input keyevent --longpress DPAD_CENTER; sleep 2
 shot 7-links
 key BACK; sleep 1
+for _ in 1 2; do key DPAD_UP; done
 # The channels that open on their own website, from the bottom of the list up.
-for site in wtv focus plattelandstv bruzz ring avs tvoost trendsz; do
+for site in wtv focus themax plattelandstv bruzz ring avs tvoost trendsz; do
   key DPAD_CENTER; sleep 20
   shot "site-$site"
   if [ $site = wtv ]; then sleep 15; shot site-wtv-later; fi
@@ -58,7 +59,7 @@ for site in wtv focus plattelandstv bruzz ring avs tvoost trendsz; do
   key BACK; sleep 1
   key DPAD_UP
 done
-for _ in 1 2 3 4 5 6 7 8; do key DPAD_DOWN; done
+for _ in $(seq 11); do key DPAD_DOWN; done
 key DPAD_DOWN; sleep 1
 key DPAD_CENTER; sleep 2
 shot 8-install

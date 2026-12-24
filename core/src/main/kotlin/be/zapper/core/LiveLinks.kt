@@ -20,7 +20,8 @@ object LiveLinks {
         Service.PLAY -> listOf(
             LinkOption("web", "Weblink play.tv", webPage(service, slug)),
         )
-        Service.WEBSITE -> emptyList()
+        // These have no known link to a live channel, so they open on their start screen.
+        Service.RAKUTEN, Service.PLEX, Service.WEBSITE -> emptyList()
     }.let { links -> if (service == Service.WEBSITE) links else links + LinkOption(APP_ONLY, "Alleen de app openen", null) }
 
     /** The preferred option first, then the others in order, always ending with opening the app. */
@@ -36,6 +37,8 @@ object LiveLinks {
         Service.VRT_MAX -> "https://www.vrt.be/vrtmax/livestream/video/$slug/"
         Service.VTM_GO -> "https://www.vtmgo.be/vtmgo/live-kijken/$slug"
         Service.PLAY -> "https://www.play.tv/live-kijken/$slug"
+        Service.RAKUTEN -> "https://www.rakuten.tv/be"
+        Service.PLEX -> "https://watch.plex.tv/live-tv"
         Service.WEBSITE -> slug
     }
 }

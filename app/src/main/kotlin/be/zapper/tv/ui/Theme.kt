@@ -29,6 +29,8 @@ val Service.color: Color
         Service.VRT_MAX -> Color(0xFF1E64C8)
         Service.VTM_GO -> Color(0xFFD5122E)
         Service.PLAY -> Color(0xFF6B3FD4)
+        Service.RAKUTEN -> Color(0xFFBF0000)
+        Service.PLEX -> Color(0xFF8A5A00)
         Service.WEBSITE -> Color(0xFF00806B)
     }
 

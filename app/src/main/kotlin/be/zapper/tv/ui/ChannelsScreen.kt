@@ -205,7 +205,7 @@ private fun ChannelRow(
                     Spacer(Modifier.height(4.dp))
                 }
                 Text(
-                    next?.let { "Daarna ${clock(it.start)}  ${it.title}" } ?: "Geen programma-informatie",
+                    next?.let { "Daarna ${clock(it.start)}  ${it.title}" } ?: channel.info ?: "Geen programma-informatie",
                     style = Small,
                     color = muted,
                     maxLines = 1,

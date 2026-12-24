@@ -5,6 +5,8 @@ enum class Service(val appName: String, val packageName: String) {
     VRT_MAX("VRT MAX", "be.vrt.vrtnu"),
     VTM_GO("VTM GO", "be.vmma.vtm.zenderapp"),
     PLAY("Play", "be.goplay.app"),
+    RAKUTEN("Rakuten TV", "tv.wuaki.apptv"),
+    PLEX("Plex", "com.plexapp.android"),
     WEBSITE("de website van de zender", ""),
 }
 
@@ -23,6 +25,8 @@ data class Channel(
     val livePages: List<LivePage>,
     /** Ids in the guide sources, best first. */
     val guideIds: List<String>,
+    /** Shown instead of the programme for channels without guide data. */
+    val info: String? = null,
 )
 
 object Channels {
@@ -47,18 +51,28 @@ object Channels {
         website("trendsz", "Trends Z", "https://trends.knack.be/trends-z/", "[id^=bb-channel]", "Trends.Z.be"),
         website("tvoost", "TV Oost", "https://www.tvoost.be/live", ".tvo-live"),
         website("avs", "AVS", "https://avs.be/avs-nieuws", "iframe[src*=clevercast]"),
-        website("ring", "Ring", "https://www.ringtv.be/kijk-ring", ".shaka-container"),
+        website("ring", "Ring", "https://www.ringtv.be/kijk-ring", ".shaka-container")
+            .copy(info = "Doorlopend de recentste programma's"),
         website("bruzz", "BRUZZ", "https://www.bruzz.be/live/popup/#/bruzz/watch", ".video-player iframe"),
         // Not live: its programmes on demand, on the free platform of the Flemish theme channels.
-        website("plattelandstv", "PlattelandsTv", "https://www.themax.be/content-partner/plattelands-tv", null),
+        website("plattelandstv", "PlattelandsTv", "https://www.themax.be/content-partner/plattelands-tv", null)
+            .copy(info = "Programma's op aanvraag, via Themax"),
+        website("themax", "Themax", "https://www.themax.be/home", null)
+            .copy(info = "PlattelandsTv, MENT, Dobbit en Sportmaxx op aanvraag"),
         website("focus", "Focus", "https://focus-wtv.be/focus-live", ".Livestream-item iframe"),
         website("wtv", "WTV", "https://focus-wtv.be/wtv-live", ".Livestream-item iframe"),
+        app(Service.RAKUTEN, "Gratis zenders en films, ook huurfilms"),
+        app(Service.PLEX, "Gratis films, series en zenders"),
     )
 
     val guideIds: Set<String> = all.flatMap { it.guideIds }.toSet()
 
     private fun channel(id: String, name: String, service: Service, slug: String, vararg guideIds: String) =
         Channel(id, name, service, listOf(LivePage(slug)), guideIds.toList())
+
+    /** A streaming service with its own channels; it opens on its start screen. */
+    private fun app(service: Service, info: String) =
+        Channel(service.name.lowercase(), service.appName, service, listOf(LivePage("")), emptyList(), info)
 
     private fun website(id: String, name: String, url: String, player: String?, vararg guideIds: String) =
         Channel(id, name, Service.WEBSITE, listOf(LivePage(url, player = player)), guideIds.toList())
