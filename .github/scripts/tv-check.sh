@@ -7,7 +7,6 @@ shot() { adb exec-out screencap -p > "screens/$1.png"; }
 key() { adb shell input keyevent "$1"; sleep 1; }
 
 adb install -r zapper.apk
-adb shell setprop persist.sys.timezone Europe/Brussels
 adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity
 sleep 4

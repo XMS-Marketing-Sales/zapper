@@ -66,7 +66,7 @@ jobs:
           target: android-tv
           arch: x86
           profile: tv_1080p
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -timezone Europe/Brussels
           script: bash .github/scripts/tv-check.sh
       - uses: actions/upload-artifact@v4
         if: always()
