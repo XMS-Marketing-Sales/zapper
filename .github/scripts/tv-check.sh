@@ -32,7 +32,7 @@ key DPAD_DOWN
 key DPAD_RIGHT; sleep 2
 shot 5-tomorrow
 key BACK; sleep 1
-key DPAD_UP; key DPAD_UP; key DPAD_UP; sleep 1
+key DPAD_UP; key DPAD_UP; key DPAD_UP; key DPAD_UP; sleep 1
 shot 5b-films-row
 key DPAD_CENTER; sleep 5
 shot 5c-films
