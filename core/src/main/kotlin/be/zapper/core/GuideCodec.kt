@@ -2,14 +2,14 @@ package be.zapper.core
 
 /** Compact text format for the locally kept guide: one line per channel or programme, tab separated. */
 object GuideCodec {
-    private const val HEADER = "zapper-guide-1"
+    private const val HEADER = "zapper-guide-2"
 
     fun encode(guide: Guide): String = buildString {
         appendLine(HEADER)
         for ((id, channel) in guide.channels) {
             appendLine("C\t$id\t${clean(channel.logoUrl.orEmpty())}")
             for (p in channel.programmes) {
-                appendLine("P\t${p.start}\t${p.stop}\t${clean(p.title)}\t${clean(p.description)}\t${clean(p.imageUrl.orEmpty())}")
+                appendLine("P\t${p.start}\t${p.stop}\t${clean(p.title)}\t${clean(p.description)}\t${clean(p.imageUrl.orEmpty())}\t${p.kind}\t${p.year ?: ""}")
             }
         }
     }
@@ -32,10 +32,11 @@ object GuideCodec {
                 id = f[1]
                 logo = f[2].ifEmpty { null }
                 programmes = ArrayList()
-            } else if (f[0] == "P" && f.size == 6) {
+            } else if (f[0] == "P" && f.size == 8) {
                 val start = f[1].toLongOrNull() ?: continue
                 val stop = f[2].toLongOrNull() ?: continue
-                programmes += Programme(start, stop, f[3], f[4], f[5].ifEmpty { null })
+                val kind = Kind.entries.firstOrNull { it.name == f[6] } ?: Kind.OTHER
+                programmes += Programme(start, stop, f[3], f[4], f[5].ifEmpty { null }, kind, f[7].toIntOrNull())
             }
         }
         flush()

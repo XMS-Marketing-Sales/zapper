@@ -46,6 +46,7 @@ import androidx.tv.material3.Text
 import be.zapper.core.Channel
 import be.zapper.core.ChannelGuide
 import be.zapper.core.Channels
+import be.zapper.core.Programme
 import be.zapper.tv.GuideState
 import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
@@ -60,10 +61,12 @@ fun ChannelsScreen(
     onGuide: () -> Unit,
     onLinks: () -> Unit,
     onApps: () -> Unit,
+    onFilms: () -> Unit,
 ) {
     val channels = Channels.all
     val list = rememberLazyListState(initialFirstVisibleItemIndex = (selected - 2).coerceAtLeast(0))
     val focus = remember { List(channels.size) { FocusRequester() } }
+    val films = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
 
     suspend fun jumpTo(index: Int) {
@@ -81,6 +84,21 @@ fun ChannelsScreen(
             Text(clock(now), style = Heading, color = Bright)
         }
         Spacer(Modifier.height(12.dp))
+        FocusCard(
+            onClick = onFilms,
+            modifier = Modifier.fillMaxWidth().focusRequester(films).onPreviewKeyEvent { event ->
+                val to = when (event.key) {
+                    Key.DirectionUp -> channels.lastIndex
+                    Key.DirectionDown -> 0
+                    else -> return@onPreviewKeyEvent false
+                }
+                if (event.type == KeyEventType.KeyDown) scope.launch { jumpTo(to) }
+                true
+            },
+        ) {
+            Text("★  Films en nieuwe series op tv", style = RowTitle, modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp))
+        }
+        Spacer(Modifier.height(8.dp))
         Row(Modifier.weight(1f)) {
             LazyColumn(
                 state = list,
@@ -101,7 +119,10 @@ fun ChannelsScreen(
                             .onFocusChanged { if (it.isFocused) onSelect(index) }
                             .onPreviewKeyEvent { event ->
                                 val wrapTo = when {
-                                    event.key == Key.DirectionUp && index == 0 -> channels.lastIndex
+                                    event.key == Key.DirectionUp && index == 0 -> {
+                                        if (event.type == KeyEventType.KeyDown) films.requestFocus()
+                                        return@onPreviewKeyEvent true
+                                    }
                                     event.key == Key.DirectionDown && index == channels.lastIndex -> 0
                                     event.key == Key.DirectionLeft -> {
                                         if (event.type == KeyEventType.KeyDown) onApps()
@@ -120,7 +141,7 @@ fun ChannelsScreen(
                 }
             }
             Spacer(Modifier.width(28.dp))
-            Details(state.guide[channels[selected]], now, Modifier.width(290.dp).fillMaxHeight())
+            Details(state.guide[channels[selected]].now(now), Modifier.width(290.dp).fillMaxHeight())
         }
         Spacer(Modifier.height(10.dp))
         Text(
@@ -220,12 +241,11 @@ private fun Logo(name: String, url: String?, channel: Channel) {
 }
 
 @Composable
-private fun Details(guide: ChannelGuide, now: Long, modifier: Modifier) {
-    val programme = guide.now(now)
+fun Details(programme: Programme?, modifier: Modifier) {
     Column(modifier.clip(RoundedCornerShape(10.dp)).background(Panel)) {
         if (programme == null) {
             Text(
-                "Voor deze zender is er nu geen programma-informatie.",
+                "Er is nu geen programma-informatie.",
                 style = Body,
                 color = Muted,
                 modifier = Modifier.padding(18.dp),

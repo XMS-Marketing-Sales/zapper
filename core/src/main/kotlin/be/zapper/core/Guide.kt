@@ -4,12 +4,17 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
+/** Programmes worth a place in the films list; anything else is [OTHER]. */
+enum class Kind { OTHER, FILM, NEW_SERIES }
+
 data class Programme(
     val start: Long,
     val stop: Long,
     val title: String,
     val description: String = "",
     val imageUrl: String? = null,
+    val kind: Kind = Kind.OTHER,
+    val year: Int? = null,
 ) {
     fun isOnAt(now: Long) = now in start until stop
 
@@ -41,9 +46,21 @@ data class ChannelGuide(val logoUrl: String? = null, val programmes: List<Progra
     }
 }
 
+/** A film or new series in the guide. */
+data class Pick(val channel: Channel, val programme: Programme, val tomorrow: Boolean)
+
 /** Guide data for Zapper's channels, keyed by [Channel.id]. */
 data class Guide(val channels: Map<String, ChannelGuide> = emptyMap()) {
     operator fun get(channel: Channel): ChannelGuide = channels[channel.id] ?: EMPTY
+
+    /** Films and new series that are on now or start before the end of the next TV day, in order of time. */
+    fun picks(at: Long, zone: ZoneId): List<Pick> = Channels.all.flatMap { channel ->
+        (0..1).flatMap { offset ->
+            this[channel].day(at, offset, zone)
+                .filter { it.kind != Kind.OTHER && it.stop > at }
+                .map { Pick(channel, it, tomorrow = offset == 1) }
+        }.distinctBy { it.programme.start }
+    }.sortedBy { it.programme.start }
 
     /** Channels with a source that has nothing on at [at]; those are worth asking the backup source for. */
     fun gaps(at: Long): List<Channel> =

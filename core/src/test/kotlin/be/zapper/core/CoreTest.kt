@@ -19,11 +19,11 @@ class CoreTest {
           <channel id="Other.be"><icon src="http://img.example/b.png" /></channel>
           <programme channel="VRT.1.be" start="20261224163000 +0000" stop="20261224170600 +0000">
             <title lang="nl">Bob &amp; Co</title><desc>Eerste
-              regel</desc><icon src="http://img.example/p.jpg" /></programme>
+              regel</desc><date>1997</date><category lang="en">Movie</category><icon src="http://img.example/p.jpg" /></programme>
           <programme channel="VRT.1.be" start="20261224170600 +0000" stop="20261224171000 +0000"><title>Het weer</title></programme>
           <programme channel="VRT.1.be" start="20261224170700 +0000" stop="20261224171500 +0000"><title>Overlap</title></programme>
-          <programme channel="VRT.1.be" start="20261224233000 +0000" stop="20261225003000 +0000"><title>Nachtfilm</title></programme>
-          <programme channel="VRT.1.be" start="20261225120000 +0000" stop="20261225130000 +0000"><title>Morgen</title></programme>
+          <programme channel="VRT.1.be" start="20261224233000 +0000" stop="20261225003000 +0000"><title>Nachtfilm</title><category>Movie</category><category>Documentary</category></programme>
+          <programme channel="VRT.1.be" start="20261225120000 +0000" stop="20261225130000 +0000"><title>Morgen</title><category>Series</category><category>Crime drama</category><episode-num system="onscreen">S2E1</episode-num></programme>
           <programme channel="Other.be" start="20261224163000 +0000" stop="20261224170600 +0000"><title>Niet van ons</title></programme>
           <programme channel="VTM.be" start="20261224160000 +0100" stop="20261224180000 +0100"><title>Oud id</title></programme>
           <programme channel="VRT.1.be" start="kapot" stop="20261224170600 +0000"><title>Kapot</title></programme>
@@ -71,6 +71,16 @@ class CoreTest {
         assertEquals(today, guide.day(evening, 0, zone).map { it.title })
         assertEquals(today, guide.day(afterMidnight, 0, zone).map { it.title })
         assertEquals(listOf("Morgen"), guide.day(evening, 1, zone).map { it.title })
+    }
+
+    @Test
+    fun `picks films and new series, but no documentaries`() {
+        val picks = parse().picks(at("20261224164800 +0000"), zone)
+        assertEquals(listOf("Bob & Co", "Morgen"), picks.map { it.programme.title })
+        assertEquals(listOf(Kind.FILM, Kind.NEW_SERIES), picks.map { it.programme.kind })
+        assertEquals(1997, picks[0].programme.year)
+        assertEquals(listOf(false, true), picks.map { it.tomorrow })
+        assertEquals(listOf("Morgen"), parse().picks(at("20261224180000 +0000"), zone).map { it.programme.title })
     }
 
     @Test

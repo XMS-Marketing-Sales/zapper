@@ -29,7 +29,7 @@ import be.zapper.tv.OpenResult
 import be.zapper.tv.ReturnService
 import kotlinx.coroutines.delay
 
-private enum class Screen { CHANNELS, GUIDE, LINKS, INSTALL, APPS }
+private enum class Screen { CHANNELS, GUIDE, LINKS, INSTALL, APPS, FILMS }
 
 @Composable
 fun ZapperUi(repository: GuideRepository, settings: LinkSettings, opener: ChannelOpener) {
@@ -70,6 +70,17 @@ fun ZapperUi(repository: GuideRepository, settings: LinkSettings, opener: Channe
                 onGuide = { screen = Screen.GUIDE },
                 onLinks = { screen = Screen.LINKS },
                 onApps = { screen = Screen.APPS },
+                onFilms = { screen = Screen.FILMS },
+            )
+            Screen.FILMS -> FilmsScreen(
+                state = state,
+                now = now,
+                onOpen = { pick ->
+                    selected = Channels.all.indexOf(pick.channel)
+                    if (!pick.programme.isOnAt(now)) toast("${pick.programme.title} begint om ${clock(pick.programme.start)}")
+                    open(pick.channel)
+                },
+                onClose = { screen = Screen.CHANNELS },
             )
             Screen.APPS -> AppsScreen(
                 onOpen = { app -> if (!opener.startApp(app.packageName)) toast("${app.name} kan niet geopend worden") },
