@@ -27,7 +27,7 @@ class ChannelOpener(private val context: Context, private val settings: LinkSett
     fun open(channel: Channel, page: LivePage): OpenResult {
         val service = channel.service
         if (service == Service.WEBSITE) {
-            context.startActivity(LivePageActivity.intent(context, page))
+            context.startActivity(LivePageActivity.intent(context, page.name ?: channel.name, page))
             return OpenResult.LIVE_LINK
         }
         if (!isInstalled(service)) return OpenResult.NOT_INSTALLED

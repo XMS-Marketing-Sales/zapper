@@ -1,0 +1,108 @@
+/*
+ * Runs in a broadcaster's live page and in the player frames in it, and does what a viewer would
+ * otherwise do with the pointer: refuse optional cookies, press play and turn the sound on.
+ * __zapperPlayer(false) tells whether the player is ready to be shown full screen,
+ * __zapperPlayer(true) makes it full screen. It never accepts cookies and never touches adverts.
+ */
+window.__zapperPlayer || (() => {
+  const selector = '__SELECTOR__';
+  const PLAYER_HOSTS = ['clevercast.com', 'rambla.be', 'focus-wtv.be'];
+  const top = window === window.top;
+  if (!top && !PLAYER_HOSTS.some((h) => location.hostname === h || location.hostname.endsWith('.' + h))) return;
+
+  const REFUSE = [
+    '#cookiescript_reject', '.brnln-ckwll-b', '#disagree-btn', '#didomi-notice-disagree-button',
+    '.didomi-continue-without-agreeing', '#btn-toggle-disagree', '#cmpbntnotxt', '.cmpboxbtnno',
+  ];
+  const REFUSE_TEXT = new RegExp('^(alles |alle cookies |cookies )?(weigeren|afwijzen)$|^weiger alle( cookies)?$|' +
+    '^(alleen|enkel) (de )?(strikt )?noodzakelijke?( cookies)?$|^ik ga niet akkoord$|^reject all$', 'i');
+  const PLAY = '.vjs-big-play-button, .bmpui-ui-hugeplaybacktogglebutton, .shaka-play-button';
+  const LOOK_FOR_COOKIES_MS = 60000;
+  const started = Date.now();
+  const clicked = new WeakSet();
+  let playTries = 0;
+  let audibleSince = 0;
+  let userDecides = false;
+
+  const deep = (root, query) => [...root.querySelectorAll('*')].flatMap(
+    (e) => (e.matches(query) ? [e] : []).concat(e.shadowRoot ? deep(e.shadowRoot, query) : []));
+  const visible = (e) => {
+    const box = e.getBoundingClientRect();
+    return box.width > 0 && box.height > 0 && getComputedStyle(e).visibility !== 'hidden';
+  };
+  const press = (e) => { clicked.add(e); e.click(); };
+  const player = () => (top ? selector && document.querySelector(selector) : document.documentElement);
+
+  const refuseCookies = () => {
+    // Google's question has no refuse button: open the choices, where only
+    // the "legitimate interests" are on, switch those off too, and confirm.
+    const google = document.querySelector('.fc-consent-root');
+    if (google) {
+      const confirm = google.querySelector('.fc-confirm-choices');
+      if (confirm && visible(confirm)) {
+        google.querySelectorAll('input.fc-preference-legitimate-interest:checked').forEach((i) => i.click());
+        if (!clicked.has(confirm)) press(confirm);
+        return;
+      }
+      const manage = google.querySelector('.fc-cta-manage-options');
+      if (manage && visible(manage) && !clicked.has(manage)) return press(manage);
+    }
+    const buttons = deep(document, 'button, a, [role=button], ' + REFUSE.join(', '));
+    const refuse = buttons.find((b) => visible(b) && !clicked.has(b) &&
+      (b.matches(REFUSE.join(', ')) || REFUSE_TEXT.test(b.textContent.trim().replace(/\s+/g, ' '))));
+    if (refuse) press(refuse);
+  };
+
+  const videos = () => {
+    const box = player();
+    return box ? deep(box, 'video').filter((v) => v.title !== 'Advertisement' && v.getBoundingClientRect().width >= 200) : [];
+  };
+
+  const play = () => {
+    const found = videos();
+    if (!found.length || found.some((v) => !v.paused) || playTries >= 5) return;
+    playTries++;
+    const button = deep(player(), PLAY).find(visible);
+    if (button && playTries % 2) button.click();
+    else found[0].play().catch(() => {});
+  };
+
+  // Some players mute themselves again after an advert, so keep the sound on until it has been on
+  // for a while and the viewer clicks: from then on the mute button is theirs.
+  const sound = () => {
+    const live = videos().find((v) => !v.paused);
+    if (!live || userDecides) return;
+    if (live.muted || live.volume === 0) {
+      live.muted = false;
+      if (live.volume === 0) live.volume = 1;
+      audibleSince = 0;
+    } else if (!audibleSince) audibleSince = Date.now();
+  };
+  addEventListener('pointerdown', (e) => {
+    if (e.isTrusted && audibleSince && Date.now() - audibleSince > 5000) userDecides = true;
+  }, true);
+
+  setInterval(() => {
+    try {
+      if (top && Date.now() - started < LOOK_FOR_COOKIES_MS) refuseCookies();
+      if (top || selector.includes('iframe')) { play(); sound(); }
+    } catch (e) { console.log('Zapper: ' + e); }
+  }, 1000);
+
+  window.__zapperPlayer = (fullScreen) => {
+    const box = top && player();
+    if (!box) return false;
+    let area = box.getBoundingClientRect();
+    if (area.width < 200 || area.height < 100) return false;
+    if (area.top < 0 || area.bottom > innerHeight) {
+      box.scrollIntoView({ block: 'center' });
+      area = box.getBoundingClientRect();
+    }
+    // Not while something covers it, such as a cookie question.
+    const front = document.elementFromPoint(area.left + area.width / 2, area.top + area.height / 2);
+    if (!front || !(box.contains(front) || front.contains(box))) return false;
+    if (box.tagName !== 'IFRAME' && !videos().some((v) => !v.paused)) return false;
+    if (fullScreen) box.requestFullscreen().catch((e) => console.log('Zapper: ' + e));
+    return true;
+  };
+})();

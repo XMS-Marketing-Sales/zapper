@@ -105,3 +105,18 @@ jobs:
           for f in screens/*.png; do
             echo "SCREEN $(basename "$f" .png) $(convert "$f" -resize 960x -quality 60 jpg:- | base64 -w0)"
           done
+
+  # Reports only: some broadcasters refuse visitors from data centres, and their sites change.
+  live:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright@1.56.1
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - run: xvfb-run -a node .github/scripts/live-check.mjs
+      - if: always()
+        run: for f in live/*.jpg; do echo "SCREEN $(basename "$f" .jpg) $(base64 -w0 "$f")"; done

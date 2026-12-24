@@ -32,12 +32,13 @@ import android.widget.Toast
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import be.zapper.core.LivePage
-import org.json.JSONObject
 
 /**
  * Shows a broadcaster's own public live page, with its own player, cookie choices and adverts, for
- * channels without a TV app. The remote moves a pointer over the page. Once the live player is
- * visible, it is asked to go full screen, as if its full screen button was pressed.
+ * channels without a TV app. A script (assets/player.js) refuses optional cookies, starts the player
+ * and keeps its sound on; once it plays, it is asked to go full screen, as if its full screen button
+ * was pressed. A curtain hides the page meanwhile. Any arrow key, or a page where this does not
+ * work, shows the page with a pointer that the remote moves.
  */
 class LivePageActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
@@ -49,18 +50,22 @@ class LivePageActivity : Activity() {
     private var fullScreenCallback: WebChromeClient.CustomViewCallback? = null
     private var script = ""
     private var seenFor = 0
-    private var triedFullScreen = false
+    private var attempts = 0
+    private lateinit var curtain: TextView
 
     private val hidePointer = Runnable { if (fullScreen != null) pointer.visibility = View.GONE }
 
+    private val openCurtain = Runnable { curtain.visibility = View.GONE }
+
     private val lookForPlayer = object : Runnable {
         override fun run() {
-            if (triedFullScreen) return
+            if (fullScreen != null || attempts >= FULL_SCREEN_ATTEMPTS) return
             // Older web views cannot add the script to every page by themselves.
-            web.evaluateJavascript("$script\nwindow.__zapperPlayer(false)") { visible ->
-                seenFor = if (visible == "true") seenFor + 1 else 0
-                if (seenFor >= SECONDS_BEFORE_FULL_SCREEN && !triedFullScreen) {
-                    triedFullScreen = true
+            web.evaluateJavascript("$script\nwindow.__zapperPlayer(false)") { ready ->
+                seenFor = if (ready == "true") seenFor + 1 else 0
+                if (seenFor >= SECONDS_BEFORE_FULL_SCREEN && fullScreen == null) {
+                    attempts++
+                    seenFor = 0
                     // A page may only go full screen in response to a key or tap, so give it a key first.
                     web.requestFocus()
                     web.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_F9))
@@ -98,6 +103,16 @@ class LivePageActivity : Activity() {
         root.addView(web)
         root.addView(hint, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         root.addView(pointer)
+        val player = intent.getStringExtra(PLAYER)
+        curtain = TextView(this).apply {
+            text = "${intent.getStringExtra(NAME)} wordt gestart…"
+            textSize = 26f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setBackgroundColor(0xFF0B0E14.toInt())
+            visibility = if (player == null) View.GONE else View.VISIBLE
+        }
+        root.addView(curtain, FrameLayout.LayoutParams(MATCH, MATCH))
         setContentView(root)
 
         web.settings.apply {
@@ -108,12 +123,13 @@ class LivePageActivity : Activity() {
         val host = Uri.parse(url).host.orEmpty()
         web.webViewClient = PageClient(host.removePrefix("www."))
         web.webChromeClient = PageChrome()
-        script = playerScript(intent.getStringExtra(PLAYER).orEmpty())
+        script = assets.open("player.js").bufferedReader().use { it.readText() }.replace("__SELECTOR__", player.orEmpty())
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(web, script, setOf("*"))
         }
         web.loadUrl(url)
-        handler.postDelayed(lookForPlayer, 1000)
+        if (player != null) handler.postDelayed(lookForPlayer, 1000)
+        handler.postDelayed(openCurtain, CURTAIN_MS)
     }
 
     override fun onResume() {
@@ -138,6 +154,10 @@ class LivePageActivity : Activity() {
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val down = event.action == KeyEvent.ACTION_DOWN
+        if (::curtain.isInitialized && curtain.visibility == View.VISIBLE && event.keyCode in POINTER_KEYS) {
+            if (down) openCurtain.run()
+            return true
+        }
         // The page itself shows an ordinary keyboard focus we do not want, so no key reaches it.
         when (event.keyCode) {
             KeyEvent.KEYCODE_DPAD_LEFT -> if (down) move(-1, 0, event.repeatCount)
@@ -214,7 +234,8 @@ class LivePageActivity : Activity() {
             fullScreenCallback = callback
             root.addView(view, 1, FrameLayout.LayoutParams(MATCH, MATCH))
             hint.visibility = View.GONE
-            handler.postDelayed(hidePointer, 1500)
+            handler.postDelayed(openCurtain, 500)
+            pointer.visibility = View.GONE
         }
 
         /** No placeholder picture while a video is loading. */
@@ -268,46 +289,20 @@ class LivePageActivity : Activity() {
     companion object {
         private const val URL = "url"
         private const val PLAYER = "player"
-        private const val SECONDS_BEFORE_FULL_SCREEN = 5
+        private const val NAME = "name"
+        private const val SECONDS_BEFORE_FULL_SCREEN = 3
+        private const val FULL_SCREEN_ATTEMPTS = 4
+        private const val CURTAIN_MS = 25_000L
+        private val POINTER_KEYS = setOf(
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP,
+            KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER,
+        )
         private const val WRAP = FrameLayout.LayoutParams.WRAP_CONTENT
         private const val MATCH = FrameLayout.LayoutParams.MATCH_PARENT
 
-        fun intent(context: Context, page: LivePage): Intent = Intent(context, LivePageActivity::class.java)
+        fun intent(context: Context, name: String, page: LivePage): Intent = Intent(context, LivePageActivity::class.java)
+            .putExtra(NAME, name)
             .putExtra(URL, page.slug)
             .putExtra(PLAYER, page.player)
-
-        /**
-         * Runs in the page and in the frames in it. __zapperPlayer tells whether the live player is
-         * visible and not covered, for example by a cookie question, and can make it full screen.
-         * Live players that start muted are given their sound once.
-         */
-        private fun playerScript(selector: String) = """
-            window.__zapperPlayer || (() => {
-              const selector = ${JSONObject.quote(selector)};
-              window.__zapperPlayer = (fullScreen) => {
-                const player = selector && document.querySelector(selector);
-                if (!player) return false;
-                let box = player.getBoundingClientRect();
-                if (box.width < 200 || box.height < 100) return false;
-                if (box.top < 0 || box.bottom > innerHeight) {
-                  player.scrollIntoView({ block: 'center' });
-                  box = player.getBoundingClientRect();
-                }
-                const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-                if (!top || !(player.contains(top) || top.contains(player))) return false;
-                if (fullScreen) player.requestFullscreen().catch(() => {});
-                return true;
-              };
-              const videos = (root) => [...root.querySelectorAll('*')].flatMap(
-                (e) => e.tagName === 'VIDEO' ? [e] : e.shadowRoot ? videos(e.shadowRoot) : []);
-              const timer = setInterval(() => {
-                const live = videos(document).find((v) => v.duration === Infinity && !v.paused);
-                if (!live) return;
-                clearInterval(timer);
-                if (live.muted) live.muted = false;
-                if (live.volume === 0) live.volume = 1;
-              }, 1000);
-            })();
-        """.trimIndent()
     }
 }
