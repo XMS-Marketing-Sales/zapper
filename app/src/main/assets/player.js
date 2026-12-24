@@ -16,7 +16,7 @@ window.__zapperPlayer || (() => {
   ];
   const REFUSE_TEXT = new RegExp('^(alles |alle cookies |cookies )?(weigeren|afwijzen)$|^weiger alle( cookies)?$|' +
     '^(alleen|enkel) (de )?(strikt )?noodzakelijke?( cookies)?$|^ik ga niet akkoord$|^reject all$', 'i');
-  const PLAY = '.vjs-big-play-button, .bmpui-ui-hugeplaybacktogglebutton, .shaka-play-button';
+  const PLAY = '.vjs-big-play-button, .bmpui-ui-hugeplaybacktogglebutton, .shaka-play-button, .shaka-small-play-button';
   const LOOK_FOR_COOKIES_MS = 60000;
   const started = Date.now();
   const clicked = new WeakSet();
@@ -60,11 +60,27 @@ window.__zapperPlayer || (() => {
 
   const play = () => {
     const found = videos();
-    if (!found.length || found.some((v) => !v.paused) || playTries >= 5) return;
-    playTries++;
-    const button = deep(player(), PLAY).find(visible);
-    if (button && playTries % 2) button.click();
+    if (!found.some((v) => v.currentSrc) || found.some((v) => !v.paused) || playTries >= 6) return;
+    // The player's own button first: it also starts what the site wants before the video.
+    if (++playTries % 2 === 0) return;
+    const button = deep(player(), PLAY)[0];
+    if (button && playTries < 5) button.click();
     else found[0].play().catch(() => {});
+  };
+
+  // The part of the page to show full screen: the player around the video, without lists or text beside it.
+  const screen = () => {
+    const outer = player();
+    if (!outer || outer.tagName === 'IFRAME') return outer;
+    const video = videos().find((v) => !v.paused);
+    if (!video) return null;
+    const size = video.getBoundingClientRect();
+    let box = video;
+    for (let e = video; e && e !== outer.parentElement; e = e.parentElement || e.getRootNode().host) {
+      const area = e.getBoundingClientRect();
+      if (area.height <= size.height * 1.05 && area.width <= size.width * 1.05) box = e; else break;
+    }
+    return box;
   };
 
   // Some players mute themselves again after an advert, so keep the sound on until it has been on
@@ -73,6 +89,7 @@ window.__zapperPlayer || (() => {
     const live = videos().find((v) => !v.paused);
     if (!live || userDecides) return;
     if (live.muted || live.volume === 0) {
+      console.log('Zapper: sound on');
       live.muted = false;
       if (live.volume === 0) live.volume = 1;
       audibleSince = 0;
@@ -90,7 +107,7 @@ window.__zapperPlayer || (() => {
   }, 1000);
 
   window.__zapperPlayer = (fullScreen) => {
-    const box = top && player();
+    const box = top && screen();
     if (!box) return false;
     let area = box.getBoundingClientRect();
     if (area.width < 200 || area.height < 100) return false;
@@ -99,9 +116,8 @@ window.__zapperPlayer || (() => {
       area = box.getBoundingClientRect();
     }
     // Not while something covers it, such as a cookie question.
-    const front = document.elementFromPoint(area.left + area.width / 2, area.top + area.height / 2);
+    const front = box.getRootNode().elementFromPoint(area.left + area.width / 2, area.top + area.height / 2);
     if (!front || !(box.contains(front) || front.contains(box))) return false;
-    if (box.tagName !== 'IFRAME' && !videos().some((v) => !v.paused)) return false;
     if (fullScreen) box.requestFullscreen().catch((e) => console.log('Zapper: ' + e));
     return true;
   };
