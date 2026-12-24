@@ -44,14 +44,18 @@ class Updates(private val context: Context) {
         return false
     }
 
+    /** Fetches the newest release. */
+    suspend fun download(): File = withContext(Dispatchers.IO) {
+        val file = File(context.cacheDir, "updates/zapper.apk")
+        file.parentFile?.mkdirs()
+        fetch("zapper.apk") { input -> file.outputStream().use { input.copyTo(it) } }
+        file
+    }
+
     /** Downloads the newest release and opens the installer. Returns false when either is impossible. */
     suspend fun install(): Boolean {
-        val file = File(context.cacheDir, "updates/zapper.apk")
         try {
-            withContext(Dispatchers.IO) {
-                file.parentFile?.mkdirs()
-                fetch("zapper.apk") { input -> file.outputStream().use { input.copyTo(it) } }
-            }
+            val file = download()
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", file)
             context.startActivity(
                 Intent(Intent.ACTION_VIEW)

@@ -101,6 +101,21 @@ cp zapper.apk served/
 echo "{\"code\": $GITHUB_RUN_NUMBER, \"name\": \"v9.9\"}" > served/version.json
 python3 -m http.server 8000 --directory served > /dev/null 2>&1 &
 server=$!
+# Without any key press: the update installs itself after leaving the app, and quick return stays on.
+adb shell settings put secure enabled_accessibility_services be.zapper.back/be.zapper.back.ReturnService
+adb uninstall $PKG
+adb install old.apk
+adb logcat -c
+adb shell am start -W -n $PKG/.MainActivity
+sleep 15
+key HOME; sleep 100
+adb logcat -d -s Zapper | tail -8
+echo "After the silent update: $(version), expected $GITHUB_RUN_NUMBER"
+[ "$(version)" = "versionCode=$GITHUB_RUN_NUMBER" ]
+[[ $(adb shell settings get secure enabled_accessibility_services) == *be.zapper.back/* ]]
+echo "Silent update works"
+adb shell settings delete secure enabled_accessibility_services
+
 adb uninstall $PKG
 adb install old.apk
 adb shell am start -W -n $PKG/.MainActivity

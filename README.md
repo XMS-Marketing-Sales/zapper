@@ -21,7 +21,7 @@ public live page, with their own player and adverts. It does not extract, copy o
 
 ## Install
 
-Download `zapper.apk` from the [latest release](../../releases/latest) and sideload it. After that, Zapper offers new
+Download `zapper.apk` from the [latest release](../../releases/latest) and sideload it. After that, Zapper installs new
 versions itself.
 
 Optional: `zapper-terug.apk` returns to Zapper when you hold Back in any app. It is an accessibility service, which
