@@ -120,7 +120,9 @@ window.__zapperPlayer || (() => {
       visible(b) && !PAID.test(b.textContent) && !b.closest('.slick-cloned'));
     if (!buttons.length) return;
     starts++;
-    buttons[Math.floor(Math.random() * buttons.length)].click();
+    // On a programme's own page the first button is the programme, the others are its episodes.
+    const programme = /^\/(v|vs|video|series)\//.test(path);
+    buttons[programme ? 0 : Math.floor(Math.random() * buttons.length)].click();
   };
 
   setInterval(() => {
