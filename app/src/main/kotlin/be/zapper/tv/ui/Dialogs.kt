@@ -29,13 +29,13 @@ import be.zapper.core.LinkOption
 
 /** Lets the user try each link of an app; the last one tried is used for all channels of that app. */
 @Composable
-fun LinksScreen(channel: Channel, options: List<LinkOption>, preferred: String?, returnEnabled: Boolean, onTry: (LinkOption) -> Unit, onReturnSetup: () -> Unit) {
+fun LinksScreen(channel: Channel, version: String, options: List<LinkOption>, preferred: String?, returnEnabled: Boolean, onTry: (LinkOption) -> Unit, onReturnSetup: () -> Unit) {
     var current by remember { mutableStateOf(preferred ?: options.firstOrNull()?.id) }
     Choices(
         title = "Hoe opent ${if (options.isEmpty()) channel.name else channel.service.appName}?",
         text = (if (options.isEmpty()) "${channel.name} heeft geen tv-app en opent op de eigen website, binnen Zapper. "
         else "Probeer een link met ${channel.name}. De laatste keuze geldt voor alle zenders van ${channel.service.appName}. ") +
-            "Met Snel terug kom je vanuit elke app terug naar Zapper door de knop Terug ingedrukt te houden.",
+            "Met Snel terug kom je vanuit elke app terug naar Zapper door de knop Terug ingedrukt te houden. Dit is Zapper versie $version.",
         choices = options.map { option ->
             (if (option.id == current) "✓  ${option.label}" else option.label) to {
                 current = option.id

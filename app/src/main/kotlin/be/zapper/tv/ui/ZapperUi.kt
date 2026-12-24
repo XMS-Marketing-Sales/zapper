@@ -39,6 +39,7 @@ private enum class Screen { CHANNELS, GUIDE, LINKS, INSTALL, APPS, FILMS }
 fun ZapperUi(repository: GuideRepository, updates: Updates, settings: LinkSettings, opener: ChannelOpener) {
     val state by repository.state.collectAsStateWithLifecycle()
     val update by updates.available.collectAsStateWithLifecycle()
+    val version = remember { updates.installedName }
     var updating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -94,6 +95,7 @@ fun ZapperUi(repository: GuideRepository, updates: Updates, settings: LinkSettin
             Screen.CHANNELS -> ChannelsScreen(
                 state = state,
                 now = now,
+                version = version,
                 update = update,
                 updating = updating,
                 onUpdate = ::update,
@@ -129,6 +131,7 @@ fun ZapperUi(repository: GuideRepository, updates: Updates, settings: LinkSettin
             )
             Screen.LINKS -> LinksScreen(
                 channel = channel,
+                version = version,
                 options = LiveLinks.options(channel.service, state.livePage(channel).slug),
                 preferred = settings.preferred(channel.service),
                 returnEnabled = ReturnService.isEnabled(context),

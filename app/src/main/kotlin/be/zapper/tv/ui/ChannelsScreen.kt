@@ -56,6 +56,7 @@ import kotlinx.coroutines.launch
 fun ChannelsScreen(
     state: GuideState,
     now: Long,
+    version: String,
     update: Update?,
     updating: Boolean,
     onUpdate: () -> Unit,
@@ -84,7 +85,9 @@ fun ChannelsScreen(
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Zapper", style = Heading, color = Accent)
-            Spacer(Modifier.width(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Text("versie $version", style = Small, color = Muted)
+            Spacer(Modifier.width(24.dp))
             Text(status(state), style = Small, color = Muted, modifier = Modifier.weight(1f))
             Text(clock(now), style = Heading, color = Bright)
         }

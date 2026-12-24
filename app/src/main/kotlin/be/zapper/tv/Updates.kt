@@ -10,8 +10,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import org.json.JSONException
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -31,15 +34,13 @@ class Updates(private val context: Context) {
         val now = System.currentTimeMillis()
         if (now - checkedAt in 0 until CHECK_INTERVAL) return
         try {
-            val (code, name) = withContext(Dispatchers.IO) {
-                fetch("version.txt") { it.bufferedReader().readText() }.trim().split(" ", limit = 2)
-            }
-            val latest = Update(code.toLong(), name)
+            val version = JSONObject(withContext(Dispatchers.IO) { fetch("version.json") { it.bufferedReader().readText() } })
+            val latest = Update(version.getLong("code"), version.getString("name"))
             found.value = latest.takeIf { it.code > installedCode() }
             checkedAt = now
         } catch (e: IOException) {
             Log.w("Zapper", "Failed: update check", e)
-        } catch (e: RuntimeException) {
+        } catch (e: JSONException) {
             Log.w("Zapper", "Failed: update check, unexpected version file", e)
         }
     }
@@ -67,10 +68,13 @@ class Updates(private val context: Context) {
         return false
     }
 
+    /** The version that is installed now, such as "1.2.20". */
+    val installedName: String get() = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+
     @Suppress("DEPRECATION")
     private fun installedCode(): Long = context.packageManager.getPackageInfo(context.packageName, 0).versionCode.toLong()
 
-    private fun <T> fetch(name: String, read: (java.io.InputStream) -> T): T {
+    private fun <T> fetch(name: String, read: (InputStream) -> T): T {
         val connection = URL("$LATEST/$name").openConnection() as HttpURLConnection
         connection.connectTimeout = 15_000
         connection.readTimeout = 30_000
