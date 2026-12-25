@@ -52,7 +52,7 @@ class GuideRepository(context: Context) {
         mutex.withLock {
             loadStored()
             val age = System.currentTimeMillis() - _state.value.checkedAt
-            if (age in 0 until REFRESH_MS) return@withLock true
+            if (age in 0 until REFRESH_MS && storedByThisVersion()) return@withLock true
             _state.update { it.copy(loading = true) }
             try {
                 refresh()
@@ -61,6 +61,9 @@ class GuideRepository(context: Context) {
             }
         }
     }
+
+    /** Another version may know more channels, so its guide is not enough. */
+    private fun storedByThisVersion() = prefs.getInt(VERSION, 0) == BuildConfig.VERSION_CODE
 
     private fun loadStored() {
         if (loaded) return
@@ -81,7 +84,7 @@ class GuideRepository(context: Context) {
         val now = System.currentTimeMillis()
         val stored = _state.value.guide
         var reached = false
-        var etag = prefs.getString(ETAG, null).takeIf { stored.channels.isNotEmpty() }
+        var etag = prefs.getString(ETAG, null).takeIf { stored.channels.isNotEmpty() && storedByThisVersion() }
         var guide = stored
         attempt("main source") {
             val download = download(MAIN_SOURCE, etag, now)
@@ -114,7 +117,7 @@ class GuideRepository(context: Context) {
             if (!temp.renameTo(file)) throw IOException("Could not store the guide")
         }
         prefs.edit().apply {
-            if (reached) putLong(CHECKED_AT, now).putString(ETAG, etag)
+            if (reached) putLong(CHECKED_AT, now).putString(ETAG, etag).putInt(VERSION, BuildConfig.VERSION_CODE)
             pages.forEach { (id, slug) -> putString(PAGE + id, slug) }
         }.apply()
         _state.update {
@@ -197,6 +200,7 @@ class GuideRepository(context: Context) {
         const val KEEP_AHEAD_MS = 72 * HOUR
         const val CHECKED_AT = "checkedAt"
         const val ETAG = "etag"
+        const val VERSION = "version"
         const val PAGE = "page."
     }
 }

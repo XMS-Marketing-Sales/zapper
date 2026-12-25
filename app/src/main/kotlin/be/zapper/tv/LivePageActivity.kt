@@ -137,7 +137,10 @@ class LivePageActivity : Activity() {
         setContentView(root)
 
         // Lets a player that fails on one TV be examined from a computer, only where the owner allowed that.
-        if (Settings.Global.getInt(contentResolver, Settings.Global.ADB_ENABLED, 0) == 1) WebView.setWebContentsDebuggingEnabled(true)
+        // ADB_ENABLED stays off with wireless debugging alone.
+        val developer = listOf(Settings.Global.ADB_ENABLED, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED)
+            .any { Settings.Global.getInt(contentResolver, it, 0) == 1 }
+        if (developer) WebView.setWebContentsDebuggingEnabled(true)
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
