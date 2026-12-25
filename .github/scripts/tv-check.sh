@@ -64,6 +64,7 @@ for site in wtv focus themax dobbit plattelandstv bruzz ring avs tvoost trendsz;
     if adb shell dumpsys input_method | grep -q "mInputShown=true"; then key BACK; fi
   fi
   key BACK; sleep 1
+  if [ $site = plattelandstv ] || [ $site = tvoost ]; then shot rows-$site; fi
   key DPAD_UP
 done
 for _ in $(seq 13); do key DPAD_DOWN; done

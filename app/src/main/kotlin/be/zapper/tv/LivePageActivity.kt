@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.view.Gravity
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -227,10 +228,14 @@ class LivePageActivity : Activity() {
     }
 
     private inner class PageClient(private val site: String) : WebViewClient() {
-        /** Stays on the broadcaster's site: adverts and links to other sites do not open. */
+        /**
+         * Stays on the broadcaster's site: adverts and links to other sites do not open. A site may
+         * take a first visitor past its own sign-in or privacy server and back, as Trends does.
+         */
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-            if (!request.isForMainFrame) return false
+            if (!request.isForMainFrame || (request.isRedirect && request.url.scheme == "https")) return false
             val host = request.url.host.orEmpty()
+            Log.i("Zapper", "Leaves the site for $host")
             return request.url.scheme != "https" || (host != site && !host.endsWith(".$site"))
         }
 

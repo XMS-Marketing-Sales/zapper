@@ -39,6 +39,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,6 +50,7 @@ import be.zapper.core.Channels
 import be.zapper.core.Programme
 import be.zapper.tv.GuideState
 import be.zapper.tv.Update
+import be.zapper.tv.appBanner
 import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 
@@ -212,7 +214,7 @@ private fun ChannelRow(
         ) {
             Text("$number", style = RowTitle, color = muted, textAlign = TextAlign.End, modifier = Modifier.width(26.dp))
             Spacer(Modifier.width(14.dp))
-            Logo(name, guide.logoUrl.takeIf { name == channel.name }, channel)
+            Logo(name, (guide.logoUrl ?: channel.logoUrl).takeIf { name == channel.name }, channel)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -250,7 +252,13 @@ private fun ChannelRow(
 /** The channel logo from the guide, on a tile it stands out on; the channel name when there is no logo. */
 @Composable
 private fun Logo(name: String, url: String?, channel: Channel) {
-    var loaded by remember(url) { mutableStateOf(false) }
+    val context = LocalContext.current
+    val image: Any? = remember(url, channel) {
+        // These rows are a whole app, which has its own banner on this TV.
+        val isApp = channel.id == channel.service.name.lowercase()
+        if (isApp) appBanner(context, channel.service.packageName) else url
+    }
+    var loaded by remember(image) { mutableStateOf(false) }
     Box(
         Modifier.size(width = 84.dp, height = 52.dp).clip(RoundedCornerShape(6.dp))
             .background(if (loaded) logoTile(channel.id) else channel.service.color),
@@ -259,9 +267,9 @@ private fun Logo(name: String, url: String?, channel: Channel) {
         if (!loaded) {
             Text(name, style = Small, color = Color.White, textAlign = TextAlign.Center, maxLines = 2)
         }
-        if (url != null) {
+        if (image != null) {
             AsyncImage(
-                model = url,
+                model = image,
                 contentDescription = name,
                 contentScale = ContentScale.Fit,
                 onSuccess = { loaded = true },

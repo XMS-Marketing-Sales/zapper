@@ -35,9 +35,11 @@ val Service.color: Color
         Service.WEBSITE -> Color(0xFF00806B)
     }
 
+private val LIGHT_LOGOS = setOf("ketnet", "vtm4", "plattelandstv", "dobbit", "themax")
+
 /** Most logos are drawn for a white background, but these are white or yellow themselves. */
 fun logoTile(channelId: String): Color =
-    if (channelId == "ketnet" || channelId == "vtm4") Color(0xFF252C3D) else Color.White
+    if (channelId in LIGHT_LOGOS) Color(0xFF252C3D) else Color.White
 
 private val CLOCK = DateTimeFormatter.ofPattern("HH:mm")
 

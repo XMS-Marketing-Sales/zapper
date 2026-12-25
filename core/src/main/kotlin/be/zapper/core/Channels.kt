@@ -28,9 +28,14 @@ data class Channel(
     val guideIds: List<String>,
     /** Shown instead of the programme for channels without guide data. */
     val info: String? = null,
+    /** The logo on the broadcaster's own site, for channels without one in the guide. */
+    val logoUrl: String? = null,
 )
 
 object Channels {
+    private const val FOCUS_WTV_IMAGES = "https://focus-wtv.be/public/_980xAUTO_crop_center-center_none"
+    private const val THEMAX_IMAGES = "https://themaxassets.tv2zcdn2.com/images"
+
     val all: List<Channel> = listOf(
         channel("vrt1", "VRT 1", Service.VRT_MAX, "vrt1", "VRT.1.be", "VRT1.nl"),
         channel("canvas", "Canvas", Service.VRT_MAX, "vrt-canvas", "VRT.Canvas.HD.be", "CANVAS.be", "VRTCanvas.nl"),
@@ -50,20 +55,23 @@ object Channels {
         ),
         channel("playcrime", "Play Crime", Service.PLAY, "play-crime"),
         website("trendsz", "Trends Z", "https://trends.knack.be/trends-z/", "[id^=bb-channel]", "Trends.Z.be"),
-        website("tvoost", "TV Oost", "https://www.tvoost.be/live", ".tvo-live"),
-        website("avs", "AVS", "https://avs.be/avs-nieuws", "iframe[src*=clevercast]"),
+        website("tvoost", "TV Oost", "https://www.tvoost.be/live", ".tvo-live")
+            .copy(logoUrl = "https://www.tvoost.be/static/img/tvoost-logo.png"),
+        website("avs", "AVS", "https://avs.be/avs-nieuws", "iframe[src*=clevercast]")
+            .copy(logoUrl = "https://avs.be/public/transforms/import/_1200x630_crop_center-center_82_none_ns/AVS-logo.jpg"),
         website("ring", "Ring", "https://www.ringtv.be/kijk-ring", ".shaka-container")
-            .copy(info = "Doorlopend de recentste programma's"),
-        website("bruzz", "BRUZZ", "https://www.bruzz.be/live/popup/#/bruzz/watch", ".video-player iframe"),
+            .copy(info = "Doorlopend de recentste programma's", logoUrl = "https://www.ringtv.be/themes/custom/ringtv/dist/img/favicons/apple-touch-icon.png"),
+        website("bruzz", "BRUZZ", "https://www.bruzz.be/live/popup/#/bruzz/watch", ".video-player iframe")
+            .copy(logoUrl = "https://www.bruzz.be/themes/custom/drupack/favicons/apple-touch-icon.png"),
         // Not live: its programmes on demand, on the free platform of the Flemish theme channels.
         website("plattelandstv", "PlattelandsTv", "https://www.themax.be/content-partner/plattelands-tv", "#video-player")
-            .copy(info = "Programma's via Themax, met een Themax-account"),
+            .copy(info = "Programma's via Themax, met een Themax-account", logoUrl = "$THEMAX_IMAGES/2e0d3d1c679cad231833eebb982d50a172c864a8_sm.webp"),
         website("dobbit", "Dobbit TV", "https://www.themax.be/content-partner/dobbit", "#video-player")
-            .copy(info = "Programma's via Themax, met een Themax-account"),
+            .copy(info = "Programma's via Themax, met een Themax-account", logoUrl = "$THEMAX_IMAGES/c307c889bc7068a98b55a35e89179e5055646dd7_sm.webp"),
         website("themax", "Themax", "https://www.themax.be/home", null)
-            .copy(info = "Op aanvraag, met een Themax-account"),
-        website("focus", "Focus", "https://focus-wtv.be/focus-live", ".Livestream-item iframe"),
-        website("wtv", "WTV", "https://focus-wtv.be/wtv-live", ".Livestream-item iframe"),
+            .copy(info = "Op aanvraag, met een Themax-account", logoUrl = "https://www.themax.be/branding/theme/assets/dynamic_assets/logo-lbg.png"),
+        website("focus", "Focus", "https://focus-wtv.be/focus-live", ".Livestream-item iframe").copy(logoUrl = "$FOCUS_WTV_IMAGES/stream_focus.png"),
+        website("wtv", "WTV", "https://focus-wtv.be/wtv-live", ".Livestream-item iframe").copy(logoUrl = "$FOCUS_WTV_IMAGES/stream_wtv.png"),
         app(Service.RAKUTEN, "Gratis zenders en films, ook huurfilms"),
         app(Service.PLEX, "Gratis films, series en zenders"),
         app(Service.DAZN, "Sport, met een DAZN-abonnement"),

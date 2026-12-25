@@ -24,6 +24,7 @@ window.__zapperPlayer || (() => {
   let playTries = 0;
   let audibleSince = 0;
   let userDecides = false;
+  let softened = false;
 
   const deep = (root, query) => [...(root.shadowRoot || root).querySelectorAll('*')].flatMap(
     (e) => (e.matches(query) ? [e] : []).concat(e.shadowRoot ? deep(e, query) : []));
@@ -86,8 +87,20 @@ window.__zapperPlayer || (() => {
 
   // Some players mute themselves again after an advert, so keep the sound on until it has been on
   // for a while and the viewer clicks: from then on the mute button is theirs.
+  // Adverts before a stream are clearly louder than the stream, so those play softer.
+  const ADVERT_VOLUME = 0.5;
   const sound = () => {
+    const box = player();
+    const all = box ? deep(box, 'video') : [];
+    const hasStream = all.some((v) => v.currentSrc.startsWith('blob:'));
+    const isAdvert = (v) => v.title === 'Advertisement' || (hasStream && !!v.currentSrc && !v.currentSrc.startsWith('blob:'));
+    all.filter((v) => isAdvert(v) && !userDecides && v.volume > ADVERT_VOLUME).forEach((v) => { v.volume = ADVERT_VOLUME; softened = true; });
     const live = videos().find((v) => !v.paused);
+    // Players hand the volume of the advert on to the stream.
+    if (live && !isAdvert(live) && softened && !userDecides && live.volume === ADVERT_VOLUME) {
+      live.volume = 1;
+      softened = false;
+    }
     if (!live || userDecides) return;
     if (live.muted || live.volume === 0) {
       console.log('Zapper: sound on');

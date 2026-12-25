@@ -74,8 +74,9 @@ adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 2
 shot qr-9-step2; texts
 key DPAD_CENTER; sleep 4
 shot qr-10-accessibility; texts
+for _ in $(seq 12); do texts | grep -q "snel terug" && break; key DPAD_DOWN; done
 pick "Zapper: snel terug"; shot qr-11-service; texts
-pick "(Enable|Use service|Use Zapper.*|Off)"; shot qr-12-confirm; texts
+shot qr-11b; pick "(Enable|Use service|Use Zapper.*|Off)"; shot qr-12-confirm; texts
 pick "(OK|Allow)"; shot qr-13-on; texts
 sleep 5
 echo "Services: $(services)"
