@@ -129,7 +129,15 @@ window.__zapperPlayer || (() => {
     if (signIn() || document.querySelector(selector + ' video') || Date.now() - pathSince < 4000 * (starts + 1) || starts >= 4) return;
     const buttons = [...document.querySelectorAll('button.play')].filter((b) =>
       visible(b) && !PAID.test(b.textContent) && !b.closest('.slick-cloned'));
-    if (!buttons.length) return;
+    if (!buttons.length) {
+      // MENT's page only shows programmes: open one of those first.
+      const tiles = [...document.querySelectorAll('.slick-active img.tile-img')].filter(visible);
+      if (path.startsWith('/content-partner/') && tiles.length) {
+        starts++;
+        tiles[Math.floor(Math.random() * tiles.length)].click();
+      }
+      return;
+    }
     starts++;
     // On a programme's own page the first button is the programme, the others are its episodes.
     const programme = /^\/(v|vs|video|series)\//.test(path);

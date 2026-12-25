@@ -141,6 +141,15 @@ fun ZapperUi(repository: GuideRepository, updates: Updates, quickReturn: QuickRe
 
     BackHandler(enabled = screen != Screen.CHANNELS) { screen = Screen.CHANNELS }
 
+    // Just back from a channel, a second press of Back must not close Zapper itself.
+    var justBack by remember { mutableStateOf(false) }
+    LaunchedEffect(resumed) {
+        justBack = resumed
+        delay(2_000)
+        justBack = false
+    }
+    BackHandler(enabled = screen == Screen.CHANNELS && justBack) { }
+
     Box(Modifier.fillMaxSize().background(Background).padding(horizontal = 40.dp, vertical = 24.dp)) {
         when (screen) {
             Screen.CHANNELS -> ChannelsScreen(
