@@ -17,6 +17,7 @@ class ZapperApp : Application() {
     val guide by lazy { GuideRepository(this) }
     val settings by lazy { LinkSettings(this) }
     val updates by lazy { Updates(this) }
+    val quickReturn by lazy { QuickReturn(this, updates) }
     private var startedActivities = 0
 
     /** Whether any screen of Zapper is showing. */

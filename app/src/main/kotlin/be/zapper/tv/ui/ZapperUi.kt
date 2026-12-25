@@ -27,18 +27,20 @@ import be.zapper.tv.ChannelOpener
 import be.zapper.tv.GuideRepository
 import be.zapper.tv.LinkSettings
 import be.zapper.tv.OpenResult
+import be.zapper.tv.QuickReturn
 import be.zapper.tv.StreamTitle
 import be.zapper.tv.Updates
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private enum class Screen { CHANNELS, GUIDE, LINKS, INSTALL, APPS, FILMS }
+private enum class Screen { CHANNELS, GUIDE, LINKS, INSTALL, APPS, FILMS, QUICK_RETURN }
 
 @Composable
-fun ZapperUi(repository: GuideRepository, updates: Updates, settings: LinkSettings, opener: ChannelOpener) {
+fun ZapperUi(repository: GuideRepository, updates: Updates, quickReturn: QuickReturn, settings: LinkSettings, opener: ChannelOpener) {
     val state by repository.state.collectAsStateWithLifecycle()
     val update by updates.available.collectAsStateWithLifecycle()
     val version = remember { updates.installedName }
+    val quickReturnState by quickReturn.state.collectAsStateWithLifecycle()
     var updating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -83,6 +85,15 @@ fun ZapperUi(repository: GuideRepository, updates: Updates, settings: LinkSettin
         updating = true
         scope.launch {
             if (!updates.install()) toast("Bijwerken lukt nu niet. Probeer het later opnieuw.")
+            updating = false
+        }
+    }
+
+    fun installQuickReturn() {
+        if (updating) return
+        updating = true
+        scope.launch {
+            if (!quickReturn.install()) toast("Ophalen lukt nu niet. Probeer het later opnieuw.")
             updating = false
         }
     }
@@ -153,6 +164,14 @@ fun ZapperUi(repository: GuideRepository, updates: Updates, settings: LinkSettin
                         }
                     }
                 },
+                onQuickReturn = { screen = Screen.QUICK_RETURN },
+                onBack = { screen = Screen.CHANNELS },
+            )
+            Screen.QUICK_RETURN -> QuickReturnScreen(
+                state = quickReturnState,
+                busy = updating,
+                onInstall = ::installQuickReturn,
+                onSettings = { if (!quickReturn.openSettings()) toast("De instelling kan niet geopend worden") },
                 onBack = { screen = Screen.CHANNELS },
             )
             Screen.INSTALL -> InstallScreen(

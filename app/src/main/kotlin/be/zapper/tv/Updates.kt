@@ -44,11 +44,11 @@ class Updates(private val context: Context) {
         return false
     }
 
-    /** Fetches the newest release. */
-    suspend fun download(): File = withContext(Dispatchers.IO) {
-        val file = File(context.cacheDir, "updates/zapper.apk")
+    /** Fetches an app of the newest release. */
+    suspend fun download(name: String = "zapper.apk"): File = withContext(Dispatchers.IO) {
+        val file = File(context.cacheDir, "updates/$name")
         file.parentFile?.mkdirs()
-        fetch("zapper.apk") { input -> file.outputStream().use { input.copyTo(it) } }
+        fetch(name) { input -> file.outputStream().use { input.copyTo(it) } }
         file
     }
 

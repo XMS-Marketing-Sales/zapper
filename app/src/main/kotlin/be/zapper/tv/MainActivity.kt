@@ -30,7 +30,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        setContent { ZapperUi(app.guide, app.updates, app.settings, ChannelOpener(this, app.settings)) }
+        setContent { ZapperUi(app.guide, app.updates, app.quickReturn, app.settings, ChannelOpener(this, app.settings)) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        (application as ZapperApp).quickReturn.refresh()
     }
 
     private companion object {

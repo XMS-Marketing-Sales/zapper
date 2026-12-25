@@ -20,6 +20,7 @@
         <package android:name="be.dpgmedia.streamz" />
         <package android:name="com.plexapp.android" />
         <package android:name="com.dazn" />
+        <package android:name="be.zapper.back" />
         <!-- The other TV apps, for the apps screen. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -54,6 +55,9 @@
             android:screenOrientation="landscape" />
         <receiver
             android:name=".SilentUpdateReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".QuickReturnReceiver"
             android:exported="false" />
         <provider
             android:name="androidx.core.content.FileProvider"

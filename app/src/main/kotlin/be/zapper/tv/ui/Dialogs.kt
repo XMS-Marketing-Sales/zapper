@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key as composeKey
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -26,10 +27,11 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import be.zapper.core.Channel
 import be.zapper.core.LinkOption
+import be.zapper.tv.QuickReturnState
 
 /** Lets the user try each link of an app; the last one tried is used for all channels of that app. */
 @Composable
-fun LinksScreen(channel: Channel, version: String, options: List<LinkOption>, preferred: String?, onTry: (LinkOption) -> Unit, onCheckUpdate: () -> Unit, onBack: () -> Unit) {
+fun LinksScreen(channel: Channel, version: String, options: List<LinkOption>, preferred: String?, onTry: (LinkOption) -> Unit, onCheckUpdate: () -> Unit, onQuickReturn: () -> Unit, onBack: () -> Unit) {
     var current by remember { mutableStateOf(preferred ?: options.firstOrNull()?.id) }
     Choices(
         title = "Hoe opent ${if (options.isEmpty()) channel.name else channel.service.appName}?",
@@ -41,8 +43,35 @@ fun LinksScreen(channel: Channel, version: String, options: List<LinkOption>, pr
                 current = option.id
                 onTry(option)
             }
-        } + ("Zoek een nieuwe versie" to onCheckUpdate) + ("Terug naar de zenders" to onBack),
+        } + ("Snel terug instellen" to onQuickReturn) + ("Zoek een nieuwe versie" to onCheckUpdate) + ("Terug naar de zenders" to onBack),
     )
+}
+
+/** Leads through the two steps of quick return: install the small app, then switch it on. */
+@Composable
+fun QuickReturnScreen(state: QuickReturnState, busy: Boolean, onInstall: () -> Unit, onSettings: () -> Unit, onBack: () -> Unit) {
+    val back = "Terug naar de zenders" to onBack
+    // A new step is a new screen, so that its first button gets the focus.
+    composeKey(state) {
+        when (state) {
+            QuickReturnState.MISSING -> Choices(
+                title = "Snel terug: stap 1 van 2",
+                text = "Met Snel terug hou je in eender welke app Terug ingedrukt om weer in Zapper te komen. " +
+                    "Daarvoor is een klein extra appje nodig. Kies Installeren als de tv dat vraagt.",
+                choices = listOf((if (busy) "Even geduld…" else "Installeer Snel terug") to onInstall, back),
+            )
+            QuickReturnState.OFF -> Choices(
+                title = "Snel terug: stap 2 van 2",
+                text = "Kies in het volgende scherm 'Zapper: snel terug' en zet het aan. Druk daarna op Terug tot je weer hier bent.",
+                choices = listOf("Open de instelling" to onSettings, back),
+            )
+            QuickReturnState.ON -> Choices(
+                title = "✓  Snel terug staat aan",
+                text = "Hou in eender welke app Terug ingedrukt om weer in Zapper te komen.",
+                choices = listOf(back),
+            )
+        }
+    }
 }
 
 @Composable
