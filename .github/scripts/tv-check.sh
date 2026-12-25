@@ -99,6 +99,17 @@ window=$(focus); echo "$window"
 adb logcat -d -s Zapper InputDispatcher ActivityTaskManager | tail -15
 [[ $window == *$PKG/* ]]
 echo "Quick return works"
+# And by pressing Back twice, while one press only goes back.
+press='{"id":1,"command":"inject","events":[1,158,1,0,0,0]}
+{"id":1,"command":"inject","events":[1,158,0,0,0,0]}'
+remote='{"id":1,"command":"register","name":"Remote","vid":6353,"pid":11328,"bus":"bluetooth","configuration":[{"type":100,"data":[1]},{"type":101,"data":[158]}]}'
+adb shell am start -W -a android.settings.SETTINGS > /dev/null; sleep 2
+adb shell am start -W -a android.settings.ACCESSIBILITY_SETTINGS > /dev/null; sleep 2
+{ echo "$remote"; sleep 3; echo "$press"; sleep 3; } | adb shell uinput - || true
+window=$(focus); echo "One press: $window"; [[ $window != *$PKG/* ]]
+{ echo "$remote"; sleep 3; echo "$press"; sleep 0.2; echo "$press"; sleep 3; } | adb shell uinput - || true
+window=$(focus); echo "Two presses: $window"; [[ $window == *$PKG/* ]]
+echo "Pressing Back twice works"
 adb shell settings put secure accessibility_enabled 0
 adb shell settings delete secure enabled_accessibility_services
 adb shell am force-stop $PKG

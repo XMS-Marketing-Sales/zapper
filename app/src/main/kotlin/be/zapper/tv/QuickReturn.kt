@@ -18,10 +18,10 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
-enum class QuickReturnState { MISSING, OFF, ON }
+enum class QuickReturnState { MISSING, OUTDATED, OFF, ON }
 
 /**
- * The separate app "Zapper terug", which returns to Zapper when Back is held. Zapper fetches it from its
+ * The separate app "Zapper terug", which returns to Zapper when Back is held or pressed twice. Zapper fetches it from its
  * own releases and offers it to Android, which asks the user to confirm; the user then switches it on in
  * the TV's accessibility settings.
  */
@@ -35,7 +35,8 @@ class QuickReturn(private val context: Context, private val updates: Updates) {
 
     private fun read(): QuickReturnState {
         try {
-            context.packageManager.getPackageInfo(PACKAGE, 0)
+            @Suppress("DEPRECATION")
+            if (context.packageManager.getPackageInfo(PACKAGE, 0).versionCode < NEEDED) return QuickReturnState.OUTDATED
         } catch (_: PackageManager.NameNotFoundException) {
             return QuickReturnState.MISSING
         }
@@ -83,6 +84,9 @@ class QuickReturn(private val context: Context, private val updates: Updates) {
 
     companion object {
         const val PACKAGE = "be.zapper.back"
+
+        /** The first version that also returns when Back is pressed twice. */
+        private const val NEEDED = 40
     }
 }
 

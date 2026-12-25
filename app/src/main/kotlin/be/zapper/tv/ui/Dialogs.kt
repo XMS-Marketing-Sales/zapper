@@ -56,9 +56,14 @@ fun QuickReturnScreen(state: QuickReturnState, busy: Boolean, onInstall: () -> U
         when (state) {
             QuickReturnState.MISSING -> Choices(
                 title = "Snel terug: stap 1 van 2",
-                text = "Met Snel terug hou je in eender welke app Terug ingedrukt om weer in Zapper te komen. " +
+                text = "Met Snel terug druk je in eender welke app twee keer snel op Terug, of hou je Terug ingedrukt, om weer in Zapper te komen. " +
                     "Daarvoor is een klein extra appje nodig. Kies Installeren als de tv dat vraagt.",
                 choices = listOf((if (busy) "Even geduld…" else "Installeer Snel terug") to onInstall, back),
+            )
+            QuickReturnState.OUTDATED -> Choices(
+                title = "Nieuwe versie van Snel terug",
+                text = "Voortaan werkt ook twee keer snel op Terug drukken. Dat is handig met de afstandsbediening van de tv zelf.",
+                choices = listOf((if (busy) "Even geduld…" else "Installeer de nieuwe versie") to onInstall, back),
             )
             QuickReturnState.OFF -> Choices(
                 title = "Snel terug: stap 2 van 2",
@@ -67,7 +72,7 @@ fun QuickReturnScreen(state: QuickReturnState, busy: Boolean, onInstall: () -> U
             )
             QuickReturnState.ON -> Choices(
                 title = "✓  Snel terug staat aan",
-                text = "Hou in eender welke app Terug ingedrukt om weer in Zapper te komen.",
+                text = "Druk in eender welke app twee keer snel op Terug, of hou Terug ingedrukt, om weer in Zapper te komen.",
                 choices = listOf(back),
             )
         }
