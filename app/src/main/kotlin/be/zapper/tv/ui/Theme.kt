@@ -17,7 +17,13 @@ val OnFocused = Color(0xFF0B0E14)
 val Bright = Color(0xFFF2F4F8)
 val Muted = Color(0xFFA9B2C3)
 val MutedOnFocused = Color(0xFF465064)
-val Accent = Color(0xFFFFB627)
+val Accent = Color(0xFFAE97FF)
+
+/** The three bars of the app's icon, from top to bottom. */
+val LogoBars = listOf(Color(0xFF1E64C8), Color(0xFFD5122E), Color(0xFF6B3FD4))
+
+/** The same three colours, lighter so that text in them is readable on the dark background. */
+val LogoText = listOf(Color(0xFF5B9BFF), Color(0xFFFF5C74), Color(0xFFAE8CFF))
 val Track = Color(0xFF39425A)
 
 val Heading = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)

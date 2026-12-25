@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -40,8 +41,11 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import be.zapper.core.Channel
@@ -87,7 +91,7 @@ fun ChannelsScreen(
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Zapper", style = Heading, color = Accent)
+            Brand()
             Spacer(Modifier.width(10.dp))
             Text("versie $version", style = Small, color = Muted)
             Spacer(Modifier.width(24.dp))
@@ -184,6 +188,18 @@ fun ChannelsScreen(
             color = Muted,
         )
     }
+}
+
+/** The logo and the name in its colours. */
+@Composable
+private fun Brand() {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        LogoBars.forEachIndexed { index, color ->
+            Box(Modifier.size(width = (26 - 6 * index).dp, height = 6.dp).clip(RoundedCornerShape(3.dp)).background(color))
+        }
+    }
+    Spacer(Modifier.width(10.dp))
+    Text(buildAnnotatedString { withStyle(SpanStyle(brush = Brush.horizontalGradient(LogoText))) { append("Zapper") } }, style = Heading)
 }
 
 private fun status(state: GuideState): String = when {
