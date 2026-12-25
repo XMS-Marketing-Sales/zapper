@@ -10,6 +10,10 @@ on:
       tag:
         description: New version tag, such as v1.0
         required: true
+      trial:
+        description: Only for trying out on one TV; installed copies do not update to it
+        type: boolean
+        default: false
 
 permissions:
   actions: read
@@ -23,6 +27,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       RUN: ${{ inputs.run }}
       TAG: ${{ inputs.tag }}
+      TRIAL: ${{ inputs.trial }}
     steps:
       - name: Require a successful build of main
         run: |
@@ -33,4 +38,4 @@ jobs:
       # The installed app compares this number, the APK's version code, with its own.
       - run: |
           jq --arg tag "$TAG" '{code: .number, name: $tag}' run.json > version.json
-      - run: gh release create "$TAG" zapper.apk zapper-terug.apk version.json --title "Zapper $TAG" --notes "Signed APK for Android TV and Google TV, built from $(jq -r .headSha run.json)."
+      - run: gh release create "$TAG" zapper.apk zapper-terug.apk version.json $([ "$TRIAL" = true ] && echo --prerelease --latest=false) --title "Zapper $TAG" --notes "Signed APK for Android TV and Google TV, built from $(jq -r .headSha run.json)."
