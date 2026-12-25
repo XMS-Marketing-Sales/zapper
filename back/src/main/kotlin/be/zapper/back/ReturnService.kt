@@ -52,7 +52,7 @@ class ReturnService : AccessibilityService() {
         const val HOLD_MS = 600L
 
         /** From letting go of the first press to the second press. */
-        const val TWICE_MS = 500L
+        const val TWICE_MS = 700L
         const val ZAPPER = "be.zapper.tv"
     }
 }
