@@ -10,6 +10,23 @@ texts() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true; ad
 restricted() { adb shell appops get be.zapper.back ACCESS_RESTRICTED_SETTINGS || true; }
 services() { adb shell settings get secure enabled_accessibility_services; }
 
+# Selects the row or button with this text on a screen of the TV itself.
+pick() {
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+  local at
+  at=$(adb shell cat /sdcard/ui.xml | python3 -c '
+import re, sys
+for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
+    text = re.search(r" text=\"([^\"]*)\"", node)[1]
+    if re.fullmatch(sys.argv[1], text, re.I):
+        a, b, c, d = map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node).groups())
+        print((a + c) // 2, (b + d) // 2)
+        break' "$1")
+  echo "pick $1: ${at:-not found}"
+  [ -n "$at" ] || return 0
+  adb shell input tap $at; sleep 3
+}
+
 # For comparison: the way a file manager or Downloader does it, marked as a downloaded file.
 adb push zapper-terug.apk /data/local/tmp/back.apk > /dev/null
 if adb shell pm install --package-source 3 /data/local/tmp/back.apk; then
@@ -33,3 +50,37 @@ key DPAD_CENTER; sleep 12
 shot qr-3-question; texts
 adb logcat -d -s Zapper | tail -5
 echo "Window: $(adb shell dumpsys window | grep -m1 mCurrentFocus)"
+
+# First time only: allow Zapper to install apps.
+pick Settings; sleep 2
+shot qr-4-allow; texts
+pick Zapper
+shot qr-5-allowed; texts
+key BACK; sleep 3
+shot qr-6-back; texts
+echo "Allowed: $(adb shell appops get $PKG REQUEST_INSTALL_PACKAGES)"
+if ! texts | grep -qiE '"(Install|Update)"'; then
+  adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 2
+  texts
+  key DPAD_CENTER; sleep 10
+fi
+shot qr-7-install; texts
+pick Install; sleep 8
+shot qr-8-installed; texts
+adb logcat -d -s Zapper | tail -3
+echo "Installed by Zapper: $(restricted)"
+adb shell dumpsys package be.zapper.back | grep -iE "installerPackageName|packageSource"
+adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 2
+shot qr-9-step2; texts
+key DPAD_CENTER; sleep 4
+shot qr-10-accessibility; texts
+pick "Zapper: snel terug"; shot qr-11-service; texts
+pick "(Enable|Use service|Use Zapper.*|Off)"; shot qr-12-confirm; texts
+pick "(OK|Allow)"; shot qr-13-on; texts
+sleep 5
+echo "Services: $(services)"
+adb shell dumpsys accessibility | grep -i "bound services"
+key BACK; key BACK; sleep 2
+shot qr-14-done; texts
+[[ $(services) == *be.zapper.back/* ]]
+echo "Quick return set up from the TV alone"
