@@ -9,6 +9,7 @@ import be.zapper.core.Service
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 val Background = Color(0xFF0B0E14)
 val Panel = Color(0xFF161B26)
@@ -51,5 +52,9 @@ fun logoTile(channelId: String, url: String?): Color =
     if (channelId in LIGHT_LOGOS || url?.startsWith(Channels.PLAY_IMAGES) == true) Color(0xFF252C3D) else Color.White
 
 private val CLOCK = DateTimeFormatter.ofPattern("HH:mm")
+
+private val DATE = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.forLanguageTag("nl-BE"))
+
+fun date(at: Long): String = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(DATE)
 
 fun clock(at: Long): String = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(CLOCK)

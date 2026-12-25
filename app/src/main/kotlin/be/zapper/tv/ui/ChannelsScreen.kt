@@ -96,6 +96,8 @@ fun ChannelsScreen(
             Text("versie $version", style = Small, color = Muted)
             Spacer(Modifier.width(24.dp))
             Text(status(state), style = Small, color = Muted, modifier = Modifier.weight(1f))
+            Text(date(now), style = RowTitle, color = Muted)
+            Spacer(Modifier.width(14.dp))
             Text(clock(now), style = Heading, color = Bright)
         }
         Spacer(Modifier.height(12.dp))
