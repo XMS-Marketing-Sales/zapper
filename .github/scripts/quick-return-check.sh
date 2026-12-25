@@ -34,7 +34,10 @@ if adb shell pm install --package-source 3 /data/local/tmp/back.apk; then
   adb uninstall be.zapper.back
 fi
 
-adb install zapper.apk
+# This copy of Zapper fetches its apps from here instead of from the releases.
+mkdir -p served; cp zapper-terug.apk served/
+python3 -m http.server 8000 --directory served > /dev/null 2>&1 &
+adb install old.apk
 adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity
 sleep 20
