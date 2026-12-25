@@ -29,6 +29,14 @@ class QuickReturn(private val context: Context, private val updates: Updates) {
     private val current = MutableStateFlow(read())
     val state: StateFlow<QuickReturnState> = current.asStateFlow()
 
+    /** Whether to propose quick return on this start: once, and once more when a new version needs it. */
+    fun shouldOffer(): Boolean {
+        val prefs = context.getSharedPreferences("quick-return", Context.MODE_PRIVATE)
+        if (state.value == QuickReturnState.ON || prefs.getInt("offered", 0) >= NEEDED) return false
+        prefs.edit().putInt("offered", NEEDED).apply()
+        return true
+    }
+
     fun refresh() {
         current.value = read()
     }

@@ -40,14 +40,8 @@ python3 -m http.server 8000 --directory served > /dev/null 2>&1 &
 adb install old.apk
 adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity
-sleep 20
-adb shell input keyevent --longpress DPAD_CENTER; sleep 2
-for _ in 1 2 3 4 5 6; do
-  texts | grep -q "Hoe opent" && break
-  sleep 3; adb shell input keyevent --longpress DPAD_CENTER; sleep 2
-done
-shot qr-1-links; texts
-key DPAD_DOWN; key DPAD_DOWN; key DPAD_DOWN; key DPAD_CENTER; sleep 2
+# The first start proposes it.
+for _ in $(seq 10); do texts | grep -q "stap 1 van 2" && break; sleep 3; done
 shot qr-2-step1; texts
 key DPAD_CENTER; sleep 12
 shot qr-3-question; texts
@@ -73,9 +67,9 @@ shot qr-8-installed; texts
 adb logcat -d -s Zapper | tail -3
 echo "Installed by Zapper: $(restricted)"
 adb shell dumpsys package be.zapper.back | grep -iE "installerPackageName|packageSource"
-adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 2
-shot qr-9-step2; texts
-key DPAD_CENTER; sleep 4
+if texts | grep -qE '"(Done|DONE)"'; then pick Done; fi
+# The switch must open by itself.
+sleep 4
 shot qr-10-accessibility; texts
 for _ in $(seq 12); do texts | grep -q "snel terug" && break; key DPAD_DOWN; done
 pick "Zapper: snel terug"; shot qr-11-service; texts
@@ -84,7 +78,19 @@ pick "(OK|Allow)"; shot qr-13-on; texts
 sleep 5
 echo "Services: $(services)"
 adb shell dumpsys accessibility | grep -i "bound services"
-key BACK; key BACK; sleep 2
 shot qr-14-done; texts
+texts | grep -q "Snel terug staat aan"
+key BACK; sleep 1
+adb shell input keyevent --longpress DPAD_CENTER; sleep 2
+for _ in $(seq 7); do texts | grep -q "Hoe opent" && break; sleep 3; adb shell input keyevent --longpress DPAD_CENTER; sleep 2; done
+shot qr-15-links; texts
+key DPAD_DOWN; key DPAD_DOWN; key DPAD_DOWN; key DPAD_DOWN; key DPAD_CENTER; sleep 2
+shot qr-16-subtitles; texts
+key DPAD_CENTER; sleep 3
+shot qr-17-setting; texts
+echo "Subtitles: $(adb shell settings get secure accessibility_captioning_enabled) $(adb shell dumpsys window | grep -m1 mCurrentFocus)"
+key DPAD_CENTER; sleep 1
+echo "Subtitles: $(adb shell settings get secure accessibility_captioning_enabled)"
+key BACK; sleep 2; shot qr-18-on; texts
 [[ $(services) == *be.zapper.back/* ]]
 echo "Quick return set up from the TV alone"

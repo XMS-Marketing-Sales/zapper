@@ -21,6 +21,14 @@ class ReturnService : AccessibilityService() {
         packageManager.getLeanbackLaunchIntentForPackage(ZAPPER)?.let { startActivity(it) }
     }
 
+    /** Switched on for the first time: go back to Zapper, so nobody has to find the way out of the settings. */
+    override fun onServiceConnected() {
+        val prefs = getSharedPreferences("service", MODE_PRIVATE)
+        if (prefs.getBoolean("connected", false)) return
+        prefs.edit().putBoolean("connected", true).apply()
+        returnToZapper.run()
+    }
+
     override fun onKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode != KeyEvent.KEYCODE_BACK) return false
         when (event.action) {

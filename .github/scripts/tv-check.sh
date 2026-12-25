@@ -11,6 +11,7 @@ adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity
 sleep 4
 shot 1-start
+key BACK # The offer of quick return on the first start.
 
 loaded=no
 for _ in $(seq 1 40); do
@@ -141,6 +142,7 @@ adb uninstall $PKG
 adb install old.apk
 adb shell am start -W -n $PKG/.MainActivity
 sleep 15
+key BACK
 key DPAD_UP; key DPAD_UP; sleep 1
 shot 8b-update
 key DPAD_CENTER; sleep 10

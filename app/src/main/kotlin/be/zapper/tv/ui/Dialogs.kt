@@ -31,7 +31,7 @@ import be.zapper.tv.QuickReturnState
 
 /** Lets the user try each link of an app; the last one tried is used for all channels of that app. */
 @Composable
-fun LinksScreen(channel: Channel, version: String, options: List<LinkOption>, preferred: String?, onTry: (LinkOption) -> Unit, onCheckUpdate: () -> Unit, onQuickReturn: () -> Unit, onBack: () -> Unit) {
+fun LinksScreen(channel: Channel, version: String, options: List<LinkOption>, preferred: String?, onTry: (LinkOption) -> Unit, onCheckUpdate: () -> Unit, onSubtitles: () -> Unit, onQuickReturn: () -> Unit, onBack: () -> Unit) {
     var current by remember { mutableStateOf(preferred ?: options.firstOrNull()?.id) }
     Choices(
         title = "Hoe opent ${if (options.isEmpty()) channel.name else channel.service.appName}?",
@@ -43,7 +43,7 @@ fun LinksScreen(channel: Channel, version: String, options: List<LinkOption>, pr
                 current = option.id
                 onTry(option)
             }
-        } + ("Snel terug instellen" to onQuickReturn) + ("Zoek een nieuwe versie" to onCheckUpdate) + ("Terug naar de zenders" to onBack),
+        } + ("Snel terug instellen" to onQuickReturn) + ("Ondertiteling" to onSubtitles) + ("Zoek een nieuwe versie" to onCheckUpdate) + ("Terug naar de zenders" to onBack),
     )
 }
 
@@ -57,7 +57,7 @@ fun QuickReturnScreen(state: QuickReturnState, busy: Boolean, onInstall: () -> U
             QuickReturnState.MISSING -> Choices(
                 title = "Snel terug: stap 1 van 2",
                 text = "Met Snel terug druk je in eender welke app twee keer snel op Terug, of hou je Terug ingedrukt, om weer in Zapper te komen. " +
-                    "Daarvoor is een klein extra appje nodig. Kies Installeren als de tv dat vraagt.",
+                    "Daarvoor is een klein extra appje nodig. Kies Installeren als de tv dat vraagt. Daarna opent vanzelf het scherm om het aan te zetten.",
                 choices = listOf((if (busy) "Even geduld…" else "Installeer Snel terug") to onInstall, back),
             )
             QuickReturnState.OUTDATED -> Choices(
@@ -77,6 +77,16 @@ fun QuickReturnScreen(state: QuickReturnState, busy: Boolean, onInstall: () -> U
             )
         }
     }
+}
+
+/** The TV's own subtitle setting. Apps decide themselves whether they follow it, and only the TV can change it. */
+@Composable
+fun SubtitlesScreen(on: Boolean, onSettings: () -> Unit, onBack: () -> Unit) {
+    Choices(
+        title = if (on) "✓  Ondertiteling staat aan op deze tv" else "Ondertiteling staat uit op deze tv",
+        text = "Dit is de instelling van de tv zelf. Niet elke app volgt ze: lukt het in een app niet, zet de ondertiteling dan in die app aan of uit.",
+        choices = listOf((if (on) "Zet uit" else "Zet aan") + " in de instellingen van de tv" to onSettings, "Terug naar de zenders" to onBack),
+    )
 }
 
 @Composable
