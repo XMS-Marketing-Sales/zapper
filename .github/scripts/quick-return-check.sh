@@ -29,7 +29,7 @@ for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
 
 # For comparison: the way a file manager or Downloader does it, marked as a downloaded file.
 adb push zapper-terug.apk /data/local/tmp/back.apk > /dev/null
-if adb shell pm install --package-source 3 /data/local/tmp/back.apk; then
+if [ "$(adb shell getprop ro.build.version.sdk)" -ge 33 ] && adb shell pm install --package-source 3 /data/local/tmp/back.apk; then
   echo "As a downloaded file: $(restricted)"
   adb uninstall be.zapper.back
 fi
@@ -112,7 +112,10 @@ adb logcat -d -s Zapper | tail -5
 echo "One press returns to Zapper"
 # After another key, the app itself gets that key and the next press of Back.
 open_vrt
-key DPAD_LEFT; sleep 2; shot qr-22-key; echo "After another key: $(focus)"
+key DPAD_LEFT; sleep 2
+# Before Android 13, the first key cannot be passed on, so it takes another press.
+if [ "$(adb shell getprop ro.build.version.sdk)" -lt 33 ]; then key DPAD_LEFT; sleep 2; fi
+shot qr-22-key; echo "After another key: $(focus)"
 adb shell input keyevent BACK; sleep 3
 window=$(focus); echo "Then Back: $window"; shot qr-23-inside
 adb logcat -d -s Zapper | tail -5

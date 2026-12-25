@@ -110,7 +110,7 @@ jobs:
             echo "SCREEN $(basename "$f" .png) $(convert "$f" -resize 960x -quality 60 jpg:- | base64 -w0)"
           done
 
-  # Quick return, set up from Zapper itself on Android 14, where Google restricts downloaded apps.
+  # Quick return, set up from Zapper itself: on Android 12, and on 14, where Google restricts downloaded apps.
   quick-return:
     needs: apk
     if: github.event_name == 'push'
@@ -119,7 +119,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [android-tv, google-tv]
+        include:
+          - { target: android-tv, api: 31 }
+          - { target: android-tv, api: 34 }
+          - { target: google-tv, api: 34 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -140,7 +143,7 @@ jobs:
       - name: Try the app on a TV emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: ${{ matrix.target }}
           arch: x86
           profile: tv_1080p
@@ -149,7 +152,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screens-${{ matrix.target }}
+          name: screens-${{ matrix.target }}-${{ matrix.api }}
           path: screens
       - name: Show small copies of the screens in the log
         if: always()

@@ -43,7 +43,7 @@ val Service.color: Color
         Service.WEBSITE -> Color(0xFF00806B)
     }
 
-private val LIGHT_LOGOS = setOf("ketnet", "vtm4", "plattelandstv", "dobbit", "themax")
+private val LIGHT_LOGOS = setOf("ketnet", "vtm4", "plattelandstv", "dobbit", "ment", "sportmaxx", "foodchannel", "themax")
 
 val FILLING_LOGOS = setOf("focus", "wtv", "ring", "bruzz")
 

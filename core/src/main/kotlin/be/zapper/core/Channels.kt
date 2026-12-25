@@ -77,6 +77,12 @@ object Channels {
             .copy(info = "Programma's via Themax, met een Themax-account", logoUrl = "$THEMAX_IMAGES/2e0d3d1c679cad231833eebb982d50a172c864a8_sm.webp"),
         website("dobbit", "Dobbit TV", "https://www.themax.be/content-partner/dobbit", "#video-player")
             .copy(info = "Programma's via Themax, met een Themax-account", logoUrl = "$THEMAX_IMAGES/c307c889bc7068a98b55a35e89179e5055646dd7_sm.webp"),
+        website("ment", "MENT", "https://www.themax.be/content-partner/ment", "#video-player")
+            .copy(info = "Programma's via Themax, met een Themax-account", logoUrl = "$THEMAX_IMAGES/9aae3b43f30d54ba53b17b47dd34d6441c18a216_sm.webp"),
+        website("sportmaxx", "SportMaxx", "https://www.themax.be/content-partner/sportmaxx", "#video-player")
+            .copy(info = "Programma's via Themax, met een Themax-account", logoUrl = "$THEMAX_IMAGES/0416285389b0ce41c9e3f02d31b4fd1ad7806d09_sm.webp"),
+        website("foodchannel", "Food Channel", "https://www.themax.be/content-partner/food-channel-2", "#video-player")
+            .copy(info = "Programma's via Themax, met een Themax-account", logoUrl = "$THEMAX_IMAGES/f0574e53ef90a34eeef66249b28a170ee294d80f_sm.webp"),
         website("themax", "Themax", "https://www.themax.be/home", null)
             .copy(info = "Op aanvraag, met een Themax-account", logoUrl = "https://www.themax.be/branding/theme/assets/dynamic_assets/logo-lbg.png"),
         website("focus", "Focus", "https://focus-wtv.be/focus-live", ".Livestream-item iframe").run {

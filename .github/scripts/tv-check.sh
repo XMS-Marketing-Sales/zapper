@@ -50,7 +50,7 @@ shot 7-links
 key BACK; sleep 1
 for _ in 1 2 3; do key DPAD_UP; done
 # The channels that open on their own website, from the bottom of the list up.
-for site in wtv focus themax dobbit plattelandstv bruzz ring avs tvoost trendsz; do
+for site in wtv focus themax foodchannel sportmaxx ment dobbit plattelandstv bruzz ring avs tvoost trendsz; do
   key DPAD_CENTER; sleep 4
   if [ $site = wtv ]; then shot site-wtv-start; fi
   sleep 20
@@ -65,10 +65,10 @@ for site in wtv focus themax dobbit plattelandstv bruzz ring avs tvoost trendsz;
     if adb shell dumpsys input_method | grep -q "mInputShown=true"; then key BACK; fi
   fi
   key BACK; sleep 1
-  if [ $site = plattelandstv ] || [ $site = tvoost ]; then shot rows-$site; fi
+  if [ $site = plattelandstv ] || [ $site = tvoost ] || [ $site = sportmaxx ]; then shot rows-$site; fi
   key DPAD_UP
 done
-for _ in $(seq 13); do key DPAD_DOWN; done
+for _ in $(seq 16); do key DPAD_DOWN; done
 key DPAD_DOWN; sleep 1
 key DPAD_CENTER; sleep 2
 shot 8-install
@@ -156,7 +156,8 @@ shot 8d-confirm
 adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
 adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | sort -u || true
 # The installer starts on Cancel.
-key DPAD_LEFT; key DPAD_CENTER; sleep 12
+key DPAD_LEFT; key DPAD_CENTER
+for _ in $(seq 20); do sleep 3; [ "$(version)" = "versionCode=$GITHUB_RUN_NUMBER" ] && break; done
 shot 8e-updated
 echo "After the update: $(version), expected $GITHUB_RUN_NUMBER"
 [ "$(version)" = "versionCode=$GITHUB_RUN_NUMBER" ]
