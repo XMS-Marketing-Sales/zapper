@@ -143,7 +143,9 @@ class LivePageActivity : Activity() {
         val host = Uri.parse(url).host.orEmpty()
         web.webViewClient = PageClient(host.removePrefix("www."))
         web.webChromeClient = PageChrome()
-        script = assets.open("player.js").bufferedReader().use { it.readText() }.replace("__SELECTOR__", player.orEmpty())
+        script = assets.open("player.js").bufferedReader().use { it.readText() }
+            .replace("__SELECTOR__", player.orEmpty())
+            .replace("__VOLUME__", intent.getFloatExtra(VOLUME, 1f).toString())
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(web, script, setOf("*"))
         }
@@ -315,6 +317,7 @@ class LivePageActivity : Activity() {
     companion object {
         private const val URL = "url"
         private const val PLAYER = "player"
+        private const val VOLUME = "volume"
         private const val NAME = "name"
         private const val SECONDS_BEFORE_FULL_SCREEN = 3
         private const val FULL_SCREEN_ATTEMPTS = 4
@@ -333,5 +336,6 @@ class LivePageActivity : Activity() {
             .putExtra(NAME, name)
             .putExtra(URL, page.slug)
             .putExtra(PLAYER, page.player)
+            .putExtra(VOLUME, page.volume)
     }
 }

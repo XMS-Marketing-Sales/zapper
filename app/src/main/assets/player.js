@@ -24,7 +24,6 @@ window.__zapperPlayer || (() => {
   let playTries = 0;
   let audibleSince = 0;
   let userDecides = false;
-  let softened = false;
 
   const deep = (root, query) => [...(root.shadowRoot || root).querySelectorAll('*')].flatMap(
     (e) => (e.matches(query) ? [e] : []).concat(e.shadowRoot ? deep(e, query) : []));
@@ -87,66 +86,25 @@ window.__zapperPlayer || (() => {
 
   // Some players mute themselves again after an advert, so keep the sound on until it has been on
   // for a while and the viewer clicks: from then on the mute button is theirs.
-  // Adverts before a stream are clearly louder than the stream, so those play softer.
-  const ADVERT_VOLUME = 0.5;
+  // Some channels are louder than others and adverts louder than any channel, so those play softer.
+  const VOLUME = Number('__VOLUME__') || 1;
   const sound = () => {
     const box = player();
     const all = box ? deep(box, 'video') : [];
     const hasStream = all.some((v) => v.currentSrc.startsWith('blob:'));
     const isAdvert = (v) => v.title === 'Advertisement' || (hasStream && !!v.currentSrc && !v.currentSrc.startsWith('blob:'));
-    all.filter((v) => isAdvert(v) && !userDecides && v.volume > ADVERT_VOLUME).forEach((v) => { v.volume = ADVERT_VOLUME; softened = true; });
     const live = videos().find((v) => !v.paused);
-    // Players hand the volume of the advert on to the stream.
-    if (live && !isAdvert(live) && softened && !userDecides && live.volume === ADVERT_VOLUME) {
-      live.volume = 1;
-      softened = false;
-    }
     if (!live || userDecides) return;
-    if (live.muted || live.volume === 0) {
+    all.forEach((v) => {
+      const volume = isAdvert(v) ? VOLUME / 2 : VOLUME;
+      if (Math.abs(v.volume - volume) > 0.01) v.volume = volume;
+    });
+    if (live.muted) {
       console.log('Zapper: sound on');
       live.muted = false;
-      if (live.volume === 0) live.volume = 1;
       audibleSince = 0;
     } else if (!audibleSince) audibleSince = Date.now();
   };
-  // The live streams differ in loudness, so louder ones are turned down to one common level. Only
-  // streams that the player itself puts together can be measured; the others stay as they are.
-  const LEVEL = -26;
-  const MOST = -14;
-  const levelled = new WeakSet();
-  const level = () => {
-    const live = videos().find((v) => !v.paused && !v.muted && v.currentSrc.startsWith('blob:') && !levelled.has(v));
-    if (!live) return;
-    levelled.add(live);
-    const context = new AudioContext({ latencyHint: 'playback' });
-    // Taking over the sound while the browser holds it back would make it silent.
-    const start = setTimeout(() => context.close(), 5000);
-    context.resume().then(() => {
-      clearTimeout(start);
-      if (context.state !== 'running') return;
-      const source = context.createMediaElementSource(live);
-      const meter = context.createAnalyser();
-      const gain = context.createGain();
-      meter.fftSize = 8192;
-      source.connect(meter);
-      source.connect(gain).connect(context.destination);
-      const samples = new Float32Array(meter.fftSize);
-      let power = 0;
-      let heard = 0;
-      setInterval(() => {
-        meter.getFloatTimeDomainData(samples);
-        const now = samples.reduce((sum, s) => sum + s * s, 0) / samples.length;
-        if (now < 1e-5) return;
-        // A quick first impression, then an average over some ten seconds.
-        heard++;
-        power += (now - power) / Math.min(heard, 40);
-        const decibels = Math.max(MOST, Math.min(0, LEVEL - 10 * Math.log10(power)));
-        gain.gain.setTargetAtTime(10 ** (decibels / 20), context.currentTime, 0.5);
-        if (heard === 40) console.log('Zapper: level ' + decibels.toFixed(1) + ' dB');
-      }, 250);
-    }).catch((e) => console.log('Zapper: level ' + e));
-  };
-
   addEventListener('pointerdown', (e) => {
     if (e.isTrusted && audibleSince && Date.now() - audibleSince > 5000) userDecides = true;
   }, true);
@@ -180,7 +138,7 @@ window.__zapperPlayer || (() => {
     try {
       if (top && Date.now() - started < LOOK_FOR_COOKIES_MS) refuseCookies();
       if (onDemand) startProgramme();
-      if (top || selector.includes('iframe')) { play(); sound(); level(); }
+      if (top || selector.includes('iframe')) { play(); sound(); }
     } catch (e) { console.log('Zapper: ' + e); }
   }, 1000);
 

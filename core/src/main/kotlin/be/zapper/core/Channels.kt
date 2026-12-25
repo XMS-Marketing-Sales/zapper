@@ -15,9 +15,9 @@ enum class Service(val appName: String, val packageName: String) {
  * A live page on the broadcaster's own site. A channel can have several, because Play temporarily
  * swaps Play Reality for a seasonal channel; [name] overrides the channel name while it is active.
  * For [Service.WEBSITE] the [slug] is the full address and [player] the CSS selector of its player,
- * or null when a video has to be picked first.
+ * or null when a video has to be picked first; [volume] turns down a stream that is louder than the others.
  */
-data class LivePage(val slug: String, val name: String? = null, val player: String? = null)
+data class LivePage(val slug: String, val name: String? = null, val player: String? = null, val volume: Float = 1f)
 
 data class Channel(
     val id: String,
@@ -70,7 +70,10 @@ object Channels {
             .copy(info = "Programma's via Themax, met een Themax-account", logoUrl = "$THEMAX_IMAGES/c307c889bc7068a98b55a35e89179e5055646dd7_sm.webp"),
         website("themax", "Themax", "https://www.themax.be/home", null)
             .copy(info = "Op aanvraag, met een Themax-account", logoUrl = "https://www.themax.be/branding/theme/assets/dynamic_assets/logo-lbg.png"),
-        website("focus", "Focus", "https://focus-wtv.be/focus-live", ".Livestream-item iframe").copy(logoUrl = "$FOCUS_WTV_IMAGES/stream_focus.png"),
+        website("focus", "Focus", "https://focus-wtv.be/focus-live", ".Livestream-item iframe").run {
+            // Measured some 4 dB louder than WTV.
+            copy(livePages = livePages.map { it.copy(volume = 0.65f) }, logoUrl = "$FOCUS_WTV_IMAGES/stream_focus.png")
+        },
         website("wtv", "WTV", "https://focus-wtv.be/wtv-live", ".Livestream-item iframe").copy(logoUrl = "$FOCUS_WTV_IMAGES/stream_wtv.png"),
         app(Service.RAKUTEN, "Gratis zenders en films, ook huurfilms"),
         app(Service.PLEX, "Gratis films, series en zenders"),
