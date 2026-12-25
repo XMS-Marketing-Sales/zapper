@@ -97,3 +97,24 @@ echo "Quick return set up from the TV alone"
 [ "$(adb shell settings get secure accessibility_captioning_enabled)" = 1 ]
 texts | grep -q "Ondertiteling staat aan"
 echo "Subtitles switched on"
+
+# One press of Back in a live app that Zapper opened. "input" injects keys, just as a TV does over HDMI.
+focus() { adb shell dumpsys window | grep -m1 mCurrentFocus; }
+adb install stub.apk > /dev/null
+adb logcat -c
+open_vrt() { adb shell am force-stop $PKG; adb shell am force-stop be.vrt.vrtnu; adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 4; key DPAD_CENTER; sleep 4; }
+open_vrt
+shot qr-20-hint; echo "In the app: $(focus)"
+adb shell input keyevent BACK; sleep 3
+window=$(focus); echo "After one press: $window"; shot qr-21-returned
+adb logcat -d -s Zapper | tail -5
+[[ $window == *$PKG/* ]]
+echo "One press returns to Zapper"
+# After another key, the app itself gets that key and the next press of Back.
+open_vrt
+key DPAD_LEFT; sleep 2; shot qr-22-key; echo "After another key: $(focus)"
+adb shell input keyevent BACK; sleep 3
+window=$(focus); echo "Then Back: $window"; shot qr-23-inside
+adb logcat -d -s Zapper | tail -5
+[[ $window == *be.vrt.vrtnu/* ]]
+echo "Back still works inside the app"

@@ -7,17 +7,25 @@ import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 
 /**
- * Holding Back in any app, or pressing it twice quickly, returns to Zapper. A normal press still goes back.
- * The second way is for a TV's own remote, which keeps a held Back for its own menu.
+ * Returns to Zapper with the remote. In a live app that Zapper opened, the first press of Back does it, see
+ * [BackCatcher]. In any other app, holding Back or pressing it twice quickly does; a normal press still goes back.
  * It is off until the user switches it on in the accessibility settings. This is an app of its own, because
  * Google Play Protect refuses to install a downloaded app that contains an accessibility service.
  */
 class ReturnService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
+    private val catcher by lazy { BackCatcher(this, handler, ::openZapper) }
     private var returned = false
     private var lastPress = 0L
+
+    /** Whether Zapper is on the screen, so that the next app is one it opened. */
+    private var inZapper = false
     private val returnToZapper = Runnable {
         returned = true
+        openZapper()
+    }
+
+    private fun openZapper() {
         packageManager.getLeanbackLaunchIntentForPackage(ZAPPER)?.let { startActivity(it) }
     }
 
@@ -26,9 +34,33 @@ class ReturnService : AccessibilityService() {
         val prefs = getSharedPreferences("service", MODE_PRIVATE)
         if (prefs.getBoolean("connected", false)) return
         prefs.edit().putBoolean("connected", true).apply()
-        returnToZapper.run()
+        openZapper()
     }
 
+    override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        val app = event.packageName?.toString() ?: return
+        if (app == packageName || app == SYSTEM_UI) return
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            if (app in LIVE_APPS) catcher.onAppUsed()
+            return
+        }
+        when (app) {
+            ZAPPER -> {
+                inZapper = true
+                catcher.stop()
+            }
+            in LIVE_APPS -> {
+                if (inZapper) catcher.start()
+                inZapper = false
+            }
+            else -> {
+                inZapper = false
+                catcher.stop()
+            }
+        }
+    }
+
+    /** Only keys of a remote that is paired with this device come here, not those of a TV over HDMI. */
     override fun onKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode != KeyEvent.KEYCODE_BACK) return false
         when (event.action) {
@@ -47,12 +79,11 @@ class ReturnService : AccessibilityService() {
         return true
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
-
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
         handler.removeCallbacks(returnToZapper)
+        catcher.stop()
         super.onDestroy()
     }
 
@@ -62,5 +93,7 @@ class ReturnService : AccessibilityService() {
         /** From letting go of the first press to the second press. */
         const val TWICE_MS = 700L
         const val ZAPPER = "be.zapper.tv"
+        const val SYSTEM_UI = "com.android.systemui"
+        val LIVE_APPS = setOf("be.vrt.vrtnu", "be.vmma.vtm.zenderapp", "be.goplay.app")
     }
 }

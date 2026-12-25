@@ -11,7 +11,7 @@ on:
         description: New version tag, such as v1.0
         required: true
       trial:
-        description: Only for trying out on one TV; installed copies do not update to it
+        description: Only for trying out; replaces the previous trial, always use the tag "proef"
         type: boolean
         default: false
 
@@ -38,4 +38,8 @@ jobs:
       # The installed app compares this number, the APK's version code, with its own.
       - run: |
           jq --arg tag "$TAG" '{code: .number, name: $tag}' run.json > version.json
+      - if: inputs.trial
+        run: |
+          [ "$TAG" = proef ]
+          gh release delete proef --yes --cleanup-tag || true
       - run: gh release create "$TAG" zapper.apk zapper-terug.apk version.json $([ "$TRIAL" = true ] && echo --prerelease --latest=false) --title "Zapper $TAG" --notes "Signed APK for Android TV and Google TV, built from $(jq -r .headSha run.json)."

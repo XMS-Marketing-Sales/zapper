@@ -70,14 +70,13 @@ fun QuickReturnScreen(state: QuickReturnState, busy: Boolean, onInstall: () -> U
         when (state) {
             QuickReturnState.MISSING -> Choices(
                 title = "Snel terug: stap 1 van 2",
-                text = "Met Snel terug hou je in eender welke app Terug ingedrukt, of druk je er twee keer snel op, om weer in Zapper te komen. " +
-                    "Dat werkt enkel met de afstandsbediening van de Chromecast of Google TV zelf, niet met die van een tv via de HDMI-kabel. " +
+                text = "Met Snel terug brengt één druk op Terug je vanuit VRT MAX, VTM GO en Play weer in Zapper, met elke afstandsbediening. " +
                     "Daarvoor is een klein extra appje nodig. Kies Installeren als de tv dat vraagt. Daarna opent vanzelf het scherm om het aan te zetten.",
                 choices = listOf((if (busy) "Even geduld…" else "Installeer Snel terug") to onInstall, back),
             )
             QuickReturnState.OUTDATED -> Choices(
                 title = "Nieuwe versie van Snel terug",
-                text = "Voortaan werkt ook twee keer snel op Terug drukken.",
+                text = "Voortaan brengt één druk op Terug je vanuit VRT MAX, VTM GO en Play weer in Zapper, met elke afstandsbediening.",
                 choices = listOf((if (busy) "Even geduld…" else "Installeer de nieuwe versie") to onInstall, back),
             )
             QuickReturnState.OFF -> Choices(
@@ -87,8 +86,8 @@ fun QuickReturnScreen(state: QuickReturnState, busy: Boolean, onInstall: () -> U
             )
             QuickReturnState.ON -> Choices(
                 title = "✓  Snel terug staat aan",
-                text = "Hou in eender welke app Terug ingedrukt, of druk er twee keer snel op, om weer in Zapper te komen. " +
-                    "Dat werkt enkel met de afstandsbediening van de Chromecast of Google TV zelf, niet met die van een tv via de HDMI-kabel.",
+                text = "Eén druk op Terug brengt je vanuit VRT MAX, VTM GO en Play weer in Zapper. Druk je eerst op een andere knop, " +
+                    "dan werkt Terug even gewoon in die app zelf.",
                 choices = listOf(back),
             )
         }

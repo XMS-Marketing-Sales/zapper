@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import be.zapper.core.Channel
 import be.zapper.core.Channels
+import be.zapper.core.ChannelGuide
 import be.zapper.core.Guide
 import be.zapper.core.GuideCodec
 import be.zapper.core.LiveLinks
@@ -96,6 +97,15 @@ class GuideRepository(context: Context) {
                 reached = true
             }
         }
+        for (channel in Channels.all) {
+            val id = channel.pickxId ?: continue
+            var found = stored[channel]
+            attempt("guide of ${channel.id}") {
+                val text = read(PickxGuide.url(id, now - KEEP_PAST_MS, now + KEEP_AHEAD_MS))
+                PickxGuide.parse(text).takeIf { it.isNotEmpty() }?.let { found = ChannelGuide(programmes = it) }
+            }
+            guide = Guide(guide.channels + (channel.id to found))
+        }
         val pages = _state.value.livePages + currentLivePages()
 
         if (reached) {
@@ -141,6 +151,16 @@ class GuideRepository(context: Context) {
             }
         }
         return result
+    }
+
+    private fun read(url: String): String {
+        val connection = open(url)
+        try {
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) throw IOException("HTTP ${connection.responseCode} for $url")
+            return connection.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            connection.disconnect()
+        }
     }
 
     private fun exists(url: String): Boolean {

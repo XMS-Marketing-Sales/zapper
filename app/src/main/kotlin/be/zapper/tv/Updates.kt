@@ -44,11 +44,20 @@ class Updates(private val context: Context) {
         return false
     }
 
+    /** Fetches Zapper's second app, for a trial version of Zapper from that same trial. */
+    suspend fun downloadQuickReturn(): File {
+        val source = withContext(Dispatchers.IO) {
+            val trial = runCatching { JSONObject(fetch("version.json", BuildConfig.TRIAL) { it.bufferedReader().readText() }).getLong("code") }
+            if (trial.getOrNull() == installedCode()) BuildConfig.TRIAL else BuildConfig.UPDATES
+        }
+        return download("zapper-terug.apk", source)
+    }
+
     /** Fetches an app of the newest release. */
-    suspend fun download(name: String = "zapper.apk"): File = withContext(Dispatchers.IO) {
+    suspend fun download(name: String = "zapper.apk", source: String = BuildConfig.UPDATES): File = withContext(Dispatchers.IO) {
         val file = File(context.cacheDir, "updates/$name")
         file.parentFile?.mkdirs()
-        fetch(name) { input -> file.outputStream().use { input.copyTo(it) } }
+        fetch(name, source) { input -> file.outputStream().use { input.copyTo(it) } }
         file
     }
 
@@ -77,8 +86,8 @@ class Updates(private val context: Context) {
     @Suppress("DEPRECATION")
     private fun installedCode(): Long = context.packageManager.getPackageInfo(context.packageName, 0).versionCode.toLong()
 
-    private fun <T> fetch(name: String, read: (InputStream) -> T): T {
-        val connection = URL("${BuildConfig.UPDATES}/$name").openConnection() as HttpURLConnection
+    private fun <T> fetch(name: String, source: String = BuildConfig.UPDATES, read: (InputStream) -> T): T {
+        val connection = URL("$source/$name").openConnection() as HttpURLConnection
         connection.connectTimeout = 15_000
         connection.readTimeout = 30_000
         try {

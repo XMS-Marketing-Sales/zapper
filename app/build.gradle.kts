@@ -13,7 +13,8 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "be.zapper.tv"
+        // The emulator check also needs an app that passes for one of the broadcasters.
+        applicationId = System.getenv("ZAPPER_TEST_ID") ?: "be.zapper.tv"
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("ZAPPER_VERSION_CODE") ?: System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
@@ -23,6 +24,7 @@ android {
         val testUpdates: String? = System.getenv("ZAPPER_TEST_UPDATES")
         val updates = testUpdates ?: "https://github.com/XMS-Marketing-Sales/zapper/releases/latest/download"
         buildConfigField("String", "UPDATES", "\"$updates\"")
+        buildConfigField("String", "TRIAL", "\"${testUpdates ?: "https://github.com/XMS-Marketing-Sales/zapper/releases/download/proef"}\"")
         manifestPlaceholders["cleartext"] = (testUpdates != null).toString()
     }
 

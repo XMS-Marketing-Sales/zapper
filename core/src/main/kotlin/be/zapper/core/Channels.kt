@@ -30,6 +30,8 @@ data class Channel(
     val info: String? = null,
     /** The logo on the broadcaster's own site, for channels whose logo in the guide is missing or outdated. */
     val logoUrl: String? = null,
+    /** Number in the Pickx guide, for channels that are missing from the other sources. */
+    val pickxId: Int? = null,
 )
 
 object Channels {
@@ -60,16 +62,16 @@ object Channels {
             listOf("Play.Reality.be"),
         ),
         channel("playcrime", "Play Crime", Service.PLAY, "play-crime")
-            .copy(logoUrl = "$PLAY_IMAGES/2025-10/playcrime-t3pnae-1-t3thhx-t43zn8.png"),
+            .copy(logoUrl = "$PLAY_IMAGES/2025-10/playcrime-t3pnae-1-t3thhx-t43zn8.png", pickxId = 1278),
         website("trendsz", "Trends Z", "https://trends.knack.be/trends-z/", "[id^=bb-channel]", "Trends.Z.be"),
         website("tvoost", "TV Oost", "https://www.tvoost.be/live", ".tvo-live")
-            .copy(logoUrl = "https://www.tvoost.be/static/img/tvoost-logo.png"),
+            .copy(logoUrl = "https://www.tvoost.be/static/img/tvoost-logo.png", pickxId = 1123),
         website("avs", "AVS", "https://avs.be/avs-nieuws", "iframe[src*=clevercast]")
-            .copy(logoUrl = "https://avs.be/public/transforms/import/_1200x630_crop_center-center_82_none_ns/AVS-logo.jpg"),
+            .copy(logoUrl = "https://avs.be/public/transforms/import/_1200x630_crop_center-center_82_none_ns/AVS-logo.jpg", pickxId = 1116),
         website("ring", "Ring", "https://www.ringtv.be/kijk-ring", ".shaka-container")
             .copy(info = "Doorlopend de recentste programma's", logoUrl = "https://www.ringtv.be/themes/custom/ringtv/dist/img/favicons/apple-touch-icon.png"),
         website("bruzz", "BRUZZ", "https://www.bruzz.be/live/popup/#/bruzz/watch", ".video-player iframe")
-            .copy(logoUrl = "https://www.bruzz.be/themes/custom/drupack/favicons/apple-touch-icon.png"),
+            .copy(logoUrl = "https://www.bruzz.be/themes/custom/drupack/favicons/apple-touch-icon.png", pickxId = 1013),
         // Not live: its programmes on demand, on the free platform of the Flemish theme channels.
         website("plattelandstv", "PlattelandsTv", "https://www.themax.be/content-partner/plattelands-tv", "#video-player")
             .copy(info = "Programma's via Themax, met een Themax-account", logoUrl = "$THEMAX_IMAGES/2e0d3d1c679cad231833eebb982d50a172c864a8_sm.webp"),
@@ -79,9 +81,9 @@ object Channels {
             .copy(info = "Op aanvraag, met een Themax-account", logoUrl = "https://www.themax.be/branding/theme/assets/dynamic_assets/logo-lbg.png"),
         website("focus", "Focus", "https://focus-wtv.be/focus-live", ".Livestream-item iframe").run {
             // Measured some 4 dB louder than WTV.
-            copy(livePages = livePages.map { it.copy(volume = 0.65f) }, logoUrl = "$FOCUS_WTV_IMAGES/stream_focus.png")
+            copy(livePages = livePages.map { it.copy(volume = 0.65f) }, logoUrl = "$FOCUS_WTV_IMAGES/stream_focus.png", pickxId = 1117)
         },
-        website("wtv", "WTV", "https://focus-wtv.be/wtv-live", ".Livestream-item iframe").copy(logoUrl = "$FOCUS_WTV_IMAGES/stream_wtv.png"),
+        website("wtv", "WTV", "https://focus-wtv.be/wtv-live", ".Livestream-item iframe").copy(logoUrl = "$FOCUS_WTV_IMAGES/stream_wtv.png", pickxId = 1124),
         app(Service.RAKUTEN, "Gratis zenders en films, ook huurfilms"),
         app(Service.PLEX, "Gratis films, series en zenders"),
         app(Service.DAZN, "Sport, met een DAZN-abonnement"),
