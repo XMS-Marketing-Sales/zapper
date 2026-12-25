@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import be.zapper.core.Channels
 import be.zapper.core.Service
 import java.time.Instant
 import java.time.ZoneId
@@ -37,9 +38,11 @@ val Service.color: Color
 
 private val LIGHT_LOGOS = setOf("ketnet", "vtm4", "plattelandstv", "dobbit", "themax")
 
+val FILLING_LOGOS = setOf("focus", "wtv", "ring", "bruzz")
+
 /** Most logos are drawn for a white background, but these are white or yellow themselves. */
-fun logoTile(channelId: String): Color =
-    if (channelId in LIGHT_LOGOS) Color(0xFF252C3D) else Color.White
+fun logoTile(channelId: String, url: String?): Color =
+    if (channelId in LIGHT_LOGOS || url?.startsWith(Channels.PLAY_IMAGES) == true) Color(0xFF252C3D) else Color.White
 
 private val CLOCK = DateTimeFormatter.ofPattern("HH:mm")
 

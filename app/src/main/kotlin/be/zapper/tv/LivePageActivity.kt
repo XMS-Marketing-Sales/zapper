@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import android.util.Log
 import android.view.Gravity
 import android.view.InputDevice
@@ -135,6 +136,8 @@ class LivePageActivity : Activity() {
         root.addView(curtain, FrameLayout.LayoutParams(MATCH, MATCH))
         setContentView(root)
 
+        // Lets a player that fails on one TV be examined from a computer, only where the owner allowed that.
+        if (Settings.Global.getInt(contentResolver, Settings.Global.ADB_ENABLED, 0) == 1) WebView.setWebContentsDebuggingEnabled(true)
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true

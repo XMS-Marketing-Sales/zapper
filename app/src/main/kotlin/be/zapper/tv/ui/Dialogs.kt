@@ -29,21 +29,35 @@ import be.zapper.core.Channel
 import be.zapper.core.LinkOption
 import be.zapper.tv.QuickReturnState
 
+/** Everything there is to set, in one place that needs only short presses on any remote. */
+@Composable
+fun SettingsScreen(version: String, links: String?, onSubtitles: () -> Unit, onQuickReturn: () -> Unit, onLinks: () -> Unit, onCheckUpdate: () -> Unit, onBack: () -> Unit) {
+    Choices(
+        title = "Instellingen",
+        text = "Dit is Zapper versie $version.",
+        choices = listOfNotNull(
+            "Ondertiteling" to onSubtitles,
+            "Snel terug" to onQuickReturn,
+            links?.let { "Hoe opent $it?" to onLinks },
+            "Zoek een nieuwe versie" to onCheckUpdate,
+            "Terug naar de zenders" to onBack,
+        ),
+    )
+}
+
 /** Lets the user try each link of an app; the last one tried is used for all channels of that app. */
 @Composable
-fun LinksScreen(channel: Channel, version: String, options: List<LinkOption>, preferred: String?, onTry: (LinkOption) -> Unit, onCheckUpdate: () -> Unit, onSubtitles: () -> Unit, onQuickReturn: () -> Unit, onBack: () -> Unit) {
+fun LinksScreen(channel: Channel, options: List<LinkOption>, preferred: String?, onTry: (LinkOption) -> Unit, onBack: () -> Unit) {
     var current by remember { mutableStateOf(preferred ?: options.firstOrNull()?.id) }
     Choices(
-        title = "Hoe opent ${if (options.isEmpty()) channel.name else channel.service.appName}?",
-        text = (if (options.isEmpty()) "${channel.name} heeft geen tv-app en opent op de eigen website, binnen Zapper. "
-        else "Probeer een link met ${channel.name}. De laatste keuze geldt voor alle zenders van ${channel.service.appName}. ") +
-            "Dit is Zapper versie $version.",
+        title = "Hoe opent ${channel.service.appName}?",
+        text = "Probeer een link met ${channel.name}. De laatste keuze geldt voor alle zenders van ${channel.service.appName}.",
         choices = options.map { option ->
             (if (option.id == current) "✓  ${option.label}" else option.label) to {
                 current = option.id
                 onTry(option)
             }
-        } + ("Snel terug instellen" to onQuickReturn) + ("Ondertiteling" to onSubtitles) + ("Zoek een nieuwe versie" to onCheckUpdate) + ("Terug naar de zenders" to onBack),
+        } + ("Terug naar de zenders" to onBack),
     )
 }
 
@@ -56,13 +70,14 @@ fun QuickReturnScreen(state: QuickReturnState, busy: Boolean, onInstall: () -> U
         when (state) {
             QuickReturnState.MISSING -> Choices(
                 title = "Snel terug: stap 1 van 2",
-                text = "Met Snel terug druk je in eender welke app twee keer snel op Terug, of hou je Terug ingedrukt, om weer in Zapper te komen. " +
+                text = "Met Snel terug hou je in eender welke app Terug ingedrukt, of druk je er twee keer snel op, om weer in Zapper te komen. " +
+                    "Dat werkt enkel met de afstandsbediening van de Chromecast of Google TV zelf, niet met die van een tv via de HDMI-kabel. " +
                     "Daarvoor is een klein extra appje nodig. Kies Installeren als de tv dat vraagt. Daarna opent vanzelf het scherm om het aan te zetten.",
                 choices = listOf((if (busy) "Even geduld…" else "Installeer Snel terug") to onInstall, back),
             )
             QuickReturnState.OUTDATED -> Choices(
                 title = "Nieuwe versie van Snel terug",
-                text = "Voortaan werkt ook twee keer snel op Terug drukken. Dat is handig met de afstandsbediening van de tv zelf.",
+                text = "Voortaan werkt ook twee keer snel op Terug drukken.",
                 choices = listOf((if (busy) "Even geduld…" else "Installeer de nieuwe versie") to onInstall, back),
             )
             QuickReturnState.OFF -> Choices(
@@ -72,7 +87,8 @@ fun QuickReturnScreen(state: QuickReturnState, busy: Boolean, onInstall: () -> U
             )
             QuickReturnState.ON -> Choices(
                 title = "✓  Snel terug staat aan",
-                text = "Druk in eender welke app twee keer snel op Terug, of hou Terug ingedrukt, om weer in Zapper te komen.",
+                text = "Hou in eender welke app Terug ingedrukt, of druk er twee keer snel op, om weer in Zapper te komen. " +
+                    "Dat werkt enkel met de afstandsbediening van de Chromecast of Google TV zelf, niet met die van een tv via de HDMI-kabel.",
                 choices = listOf(back),
             )
         }

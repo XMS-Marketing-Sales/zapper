@@ -41,7 +41,7 @@ import be.zapper.tv.Updates
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private enum class Screen { CHANNELS, GUIDE, LINKS, INSTALL, APPS, FILMS, QUICK_RETURN, SUBTITLES }
+private enum class Screen { CHANNELS, GUIDE, SETTINGS, LINKS, INSTALL, APPS, FILMS, QUICK_RETURN, SUBTITLES }
 
 @Composable
 fun ZapperUi(repository: GuideRepository, updates: Updates, quickReturn: QuickReturn, settings: LinkSettings, opener: ChannelOpener) {
@@ -97,6 +97,17 @@ fun ZapperUi(repository: GuideRepository, updates: Updates, quickReturn: QuickRe
         }
     }
 
+    fun checkUpdate() {
+        scope.launch {
+            val checked = updates.check()
+            when {
+                !checked -> toast("Zoeken lukt nu niet. Probeer het later opnieuw.")
+                updates.available.value == null -> toast("Je hebt de nieuwste versie van Zapper")
+                else -> update()
+            }
+        }
+    }
+
     fun installQuickReturn() {
         if (updating) return
         updating = true
@@ -143,7 +154,7 @@ fun ZapperUi(repository: GuideRepository, updates: Updates, quickReturn: QuickRe
                 onSelect = { selected = it },
                 onOpen = { open(it) },
                 onGuide = { screen = Screen.GUIDE },
-                onLinks = { screen = Screen.LINKS },
+                onSettings = { screen = Screen.SETTINGS },
                 onApps = { screen = Screen.APPS },
                 onFilms = { screen = Screen.FILMS },
             )
@@ -159,6 +170,7 @@ fun ZapperUi(repository: GuideRepository, updates: Updates, quickReturn: QuickRe
                 onClose = { screen = Screen.CHANNELS },
             )
             Screen.APPS -> AppsScreen(
+                onSettings = { screen = Screen.SETTINGS },
                 onOpen = { app -> if (!opener.startApp(app.packageName)) toast("${app.name} kan niet geopend worden") },
                 onClose = { screen = Screen.CHANNELS },
             )
@@ -169,9 +181,17 @@ fun ZapperUi(repository: GuideRepository, updates: Updates, quickReturn: QuickRe
                 onOpen = { open(channel) },
                 onClose = { screen = Screen.CHANNELS },
             )
+            Screen.SETTINGS -> SettingsScreen(
+                version = version,
+                links = channel.service.appName.takeIf { LiveLinks.options(channel.service, state.livePage(channel).slug).size > 1 },
+                onSubtitles = { screen = Screen.SUBTITLES },
+                onQuickReturn = { screen = Screen.QUICK_RETURN },
+                onLinks = { screen = Screen.LINKS },
+                onCheckUpdate = ::checkUpdate,
+                onBack = { screen = Screen.CHANNELS },
+            )
             Screen.LINKS -> LinksScreen(
                 channel = channel,
-                version = version,
                 options = LiveLinks.options(channel.service, state.livePage(channel).slug),
                 preferred = settings.preferred(channel.service),
                 onTry = { option ->
@@ -184,18 +204,6 @@ fun ZapperUi(repository: GuideRepository, updates: Updates, quickReturn: QuickRe
                         toast("${channel.service.appName} aanvaardt deze link niet")
                     }
                 },
-                onCheckUpdate = {
-                    scope.launch {
-                        val checked = updates.check()
-                        when {
-                            !checked -> toast("Zoeken lukt nu niet. Probeer het later opnieuw.")
-                            updates.available.value == null -> toast("Je hebt de nieuwste versie van Zapper")
-                            else -> update()
-                        }
-                    }
-                },
-                onSubtitles = { screen = Screen.SUBTITLES },
-                onQuickReturn = { screen = Screen.QUICK_RETURN },
                 onBack = { screen = Screen.CHANNELS },
             )
             Screen.QUICK_RETURN -> QuickReturnScreen(

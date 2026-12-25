@@ -17,7 +17,7 @@ window.__zapperPlayer || (() => {
   ];
   const REFUSE_TEXT = new RegExp('^(alles |alle cookies |cookies )?(weigeren|afwijzen)$|^weiger alle( cookies)?$|' +
     '^(alleen|enkel) (de )?(strikt )?noodzakelijke?( cookies)?$|^ik ga niet akkoord$|^reject all$', 'i');
-  const PLAY = '.vjs-big-play-button, .bmpui-ui-hugeplaybacktogglebutton, .shaka-play-button, .shaka-small-play-button';
+  const PLAY = '.vjs-big-play-button, .bmpui-ui-hugeplaybacktogglebutton, .shaka-play-button, .shaka-small-play-button, .big-play-pause-button';
   const LOOK_FOR_COOKIES_MS = 60000;
   const started = Date.now();
   const clicked = new WeakSet();
@@ -54,9 +54,11 @@ window.__zapperPlayer || (() => {
     if (refuse) press(refuse);
   };
 
+  // Trends Z keeps a second, hidden video with a silent sound file in the same place.
   const videos = () => {
     const box = player();
-    return box ? deep(box, 'video').filter((v) => v.title !== 'Advertisement' && v.getBoundingClientRect().width >= 200) : [];
+    return box ? deep(box, 'video').filter((v) => v.title !== 'Advertisement' && visible(v) &&
+      !v.currentSrc.endsWith('.mp3') && v.getBoundingClientRect().width >= 200) : [];
   };
 
   const play = () => {

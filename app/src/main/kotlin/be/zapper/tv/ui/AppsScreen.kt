@@ -42,9 +42,9 @@ import kotlinx.coroutines.withContext
 
 private const val COLUMNS = 4
 
-/** The other TV apps on this device, such as Netflix. Right from the last column goes back to the channels. */
+/** The settings, and the other TV apps on this device, such as Netflix. Right from the last column goes back to the channels. */
 @Composable
-fun AppsScreen(onOpen: (InstalledApp) -> Unit, onClose: () -> Unit) {
+fun AppsScreen(onSettings: () -> Unit, onOpen: (InstalledApp) -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val apps by produceState<List<InstalledApp>?>(null) {
         value = withContext(Dispatchers.IO) { installedApps(context) }
@@ -56,7 +56,11 @@ fun AppsScreen(onOpen: (InstalledApp) -> Unit, onClose: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        Text("Apps", style = Heading, color = Accent)
+        Text("Apps en instellingen", style = Heading, color = Accent)
+        Spacer(Modifier.height(12.dp))
+        FocusCard(onClick = onSettings, modifier = Modifier.fillMaxWidth()) {
+            Text("⚙  Instellingen: ondertiteling, Snel terug, nieuwe versie", style = RowTitle, modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp))
+        }
         Spacer(Modifier.height(12.dp))
         val found = apps
         if (found != null && found.isEmpty()) {

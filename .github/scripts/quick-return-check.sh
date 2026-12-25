@@ -81,10 +81,10 @@ adb shell dumpsys accessibility | grep -i "bound services"
 shot qr-14-done; texts
 texts | grep -q "Snel terug staat aan"
 key BACK; sleep 1
-adb shell input keyevent --longpress DPAD_CENTER; sleep 2
-for _ in $(seq 7); do texts | grep -q "Hoe opent" && break; sleep 3; adb shell input keyevent --longpress DPAD_CENTER; sleep 2; done
-shot qr-15-links; texts
-key DPAD_DOWN; key DPAD_DOWN; key DPAD_DOWN; key DPAD_DOWN; key DPAD_CENTER; sleep 2
+# Settings are reachable with short presses only.
+sleep 5; key DPAD_LEFT; sleep 4; key DPAD_UP; key DPAD_CENTER; sleep 2
+shot qr-15-settings; texts
+key DPAD_CENTER; sleep 2
 shot qr-16-subtitles; texts
 key DPAD_CENTER; sleep 3
 shot qr-17-setting; texts
@@ -94,3 +94,6 @@ echo "Subtitles: $(adb shell settings get secure accessibility_captioning_enable
 key BACK; sleep 2; shot qr-18-on; texts
 [[ $(services) == *be.zapper.back/* ]]
 echo "Quick return set up from the TV alone"
+[ "$(adb shell settings get secure accessibility_captioning_enabled)" = 1 ]
+texts | grep -q "Ondertiteling staat aan"
+echo "Subtitles switched on"

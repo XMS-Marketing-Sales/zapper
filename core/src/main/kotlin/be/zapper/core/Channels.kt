@@ -13,11 +13,11 @@ enum class Service(val appName: String, val packageName: String) {
 
 /**
  * A live page on the broadcaster's own site. A channel can have several, because Play temporarily
- * swaps Play Reality for a seasonal channel; [name] overrides the channel name while it is active.
+ * swaps Play Reality for a seasonal channel; [name] and [logoUrl] override those of the channel while it is active.
  * For [Service.WEBSITE] the [slug] is the full address and [player] the CSS selector of its player,
  * or null when a video has to be picked first; [volume] turns down a stream that is louder than the others.
  */
-data class LivePage(val slug: String, val name: String? = null, val player: String? = null, val volume: Float = 1f)
+data class LivePage(val slug: String, val name: String? = null, val player: String? = null, val volume: Float = 1f, val logoUrl: String? = null)
 
 data class Channel(
     val id: String,
@@ -28,13 +28,16 @@ data class Channel(
     val guideIds: List<String>,
     /** Shown instead of the programme for channels without guide data. */
     val info: String? = null,
-    /** The logo on the broadcaster's own site, for channels without one in the guide. */
+    /** The logo on the broadcaster's own site, for channels whose logo in the guide is missing or outdated. */
     val logoUrl: String? = null,
 )
 
 object Channels {
     private const val FOCUS_WTV_IMAGES = "https://focus-wtv.be/public/_980xAUTO_crop_center-center_none"
     private const val THEMAX_IMAGES = "https://themaxassets.tv2zcdn2.com/images"
+
+    /** Made for a dark background. */
+    const val PLAY_IMAGES = "https://assets.play.tv"
 
     val all: List<Channel> = listOf(
         channel("vrt1", "VRT 1", Service.VRT_MAX, "vrt1", "VRT.1.be", "VRT1.nl"),
@@ -45,15 +48,19 @@ object Channels {
         channel("vtm3", "VTM 3", Service.VTM_GO, "vtm3", "VTM.3.be", "VTM3.be", "VTM3.nl"),
         channel("vtm4", "VTM 4", Service.VTM_GO, "vtm4", "VTM.4.be", "VTM4.nl"),
         channel("vtmgold", "VTM Gold", Service.VTM_GO, "vtm-gold", "VTM.GOLD.be"),
-        channel("play", "Play", Service.PLAY, "play", "Play.be", "VIER.be", "Play4.nl"),
-        channel("playfictie", "Play Fictie", Service.PLAY, "play-fictie", "Play.Fictie.be", "VIJF.be", "Play5.nl"),
-        channel("playactie", "Play Actie", Service.PLAY, "play-actie", "Play.Actie.be", "ZES.be", "Play6.nl"),
+        channel("play", "Play", Service.PLAY, "play", "Play.be", "VIER.be", "Play4.nl")
+            .copy(logoUrl = "$PLAY_IMAGES/2025-10/playtrans-t3if5v-t43zd5.png"),
+        channel("playfictie", "Play Fictie", Service.PLAY, "play-fictie", "Play.Fictie.be", "VIJF.be", "Play5.nl")
+            .copy(logoUrl = "$PLAY_IMAGES/2025-10/playfictie-t3pn7m-1-t3thia-t43zfp.png"),
+        channel("playactie", "Play Actie", Service.PLAY, "play-actie", "Play.Actie.be", "ZES.be", "Play6.nl")
+            .copy(logoUrl = "$PLAY_IMAGES/2025-10/playactie-t3pn8c-1-t3thim-t43zh5.png"),
         Channel(
             "playreality", "Play Reality", Service.PLAY,
-            listOf(LivePage("play-reality"), LivePage("play-kerst", "Play Kerst")),
+            listOf(LivePage("play-reality"), LivePage("play-kerst", "Play Kerst", logoUrl = "$PLAY_IMAGES/2026-11/play-kerst2026programmalogo1800x100095-tp61fj.png")),
             listOf("Play.Reality.be"),
         ),
-        channel("playcrime", "Play Crime", Service.PLAY, "play-crime"),
+        channel("playcrime", "Play Crime", Service.PLAY, "play-crime")
+            .copy(logoUrl = "$PLAY_IMAGES/2025-10/playcrime-t3pnae-1-t3thhx-t43zn8.png"),
         website("trendsz", "Trends Z", "https://trends.knack.be/trends-z/", "[id^=bb-channel]", "Trends.Z.be"),
         website("tvoost", "TV Oost", "https://www.tvoost.be/live", ".tvo-live")
             .copy(logoUrl = "https://www.tvoost.be/static/img/tvoost-logo.png"),

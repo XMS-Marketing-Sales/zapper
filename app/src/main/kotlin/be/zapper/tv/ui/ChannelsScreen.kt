@@ -47,6 +47,7 @@ import androidx.tv.material3.Text
 import be.zapper.core.Channel
 import be.zapper.core.ChannelGuide
 import be.zapper.core.Channels
+import be.zapper.core.LivePage
 import be.zapper.core.Programme
 import be.zapper.tv.GuideState
 import be.zapper.tv.Update
@@ -66,7 +67,7 @@ fun ChannelsScreen(
     onSelect: (Int) -> Unit,
     onOpen: (Channel) -> Unit,
     onGuide: () -> Unit,
-    onLinks: () -> Unit,
+    onSettings: () -> Unit,
     onApps: () -> Unit,
     onFilms: () -> Unit,
 ) {
@@ -141,12 +142,12 @@ fun ChannelsScreen(
                 itemsIndexed(channels, key = { _, c -> c.id }) { index, channel ->
                     ChannelRow(
                         number = index + 1,
-                        name = state.livePage(channel).name ?: channel.name,
+                        page = state.livePage(channel),
                         channel = channel,
                         guide = state.guide[channel],
                         now = now,
                         onClick = { onOpen(channel) },
-                        onLongClick = onLinks,
+                        onLongClick = onSettings,
                         modifier = Modifier
                             .focusRequester(focus[index])
                             .onFocusChanged { if (it.isFocused) onSelect(index) }
@@ -178,7 +179,7 @@ fun ChannelsScreen(
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            "OK: kijken    Links: apps    Rechts: programmagids    OK ingedrukt houden: instellingen",
+            "OK: kijken    Links: apps en instellingen    Rechts: programmagids",
             style = Small,
             color = Muted,
         )
@@ -196,7 +197,7 @@ private fun status(state: GuideState): String = when {
 @Composable
 private fun ChannelRow(
     number: Int,
-    name: String,
+    page: LivePage,
     channel: Channel,
     guide: ChannelGuide,
     now: Long,
@@ -204,6 +205,7 @@ private fun ChannelRow(
     onLongClick: () -> Unit,
     modifier: Modifier,
 ) {
+    val name = page.name ?: channel.name
     val current = guide.now(now)
     val next = guide.next(now)
     FocusCard(onClick = onClick, onLongClick = onLongClick, modifier = modifier.fillMaxWidth().height(78.dp)) { focused ->
@@ -214,7 +216,7 @@ private fun ChannelRow(
         ) {
             Text("$number", style = RowTitle, color = muted, textAlign = TextAlign.End, modifier = Modifier.width(26.dp))
             Spacer(Modifier.width(14.dp))
-            Logo(name, (guide.logoUrl ?: channel.logoUrl).takeIf { name == channel.name }, channel)
+            Logo(name, page.logoUrl ?: (channel.logoUrl ?: guide.logoUrl).takeIf { page.name == null }, channel)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -253,15 +255,17 @@ private fun ChannelRow(
 @Composable
 private fun Logo(name: String, url: String?, channel: Channel) {
     val context = LocalContext.current
+    // These rows are a whole app, which has its own banner on this TV.
+    val isApp = channel.id == channel.service.name.lowercase()
     val image: Any? = remember(url, channel) {
-        // These rows are a whole app, which has its own banner on this TV.
-        val isApp = channel.id == channel.service.name.lowercase()
         if (isApp) appBanner(context, channel.service.packageName) else url
     }
+    // A logo with its own coloured background covers the whole tile.
+    val fills = isApp || channel.id in FILLING_LOGOS
     var loaded by remember(image) { mutableStateOf(false) }
     Box(
         Modifier.size(width = 84.dp, height = 52.dp).clip(RoundedCornerShape(6.dp))
-            .background(if (loaded) logoTile(channel.id) else channel.service.color),
+            .background(if (loaded) logoTile(channel.id, url) else channel.service.color),
         contentAlignment = Alignment.Center,
     ) {
         if (!loaded) {
@@ -271,9 +275,9 @@ private fun Logo(name: String, url: String?, channel: Channel) {
             AsyncImage(
                 model = image,
                 contentDescription = name,
-                contentScale = ContentScale.Fit,
+                contentScale = if (fills) ContentScale.Crop else ContentScale.Fit,
                 onSuccess = { loaded = true },
-                modifier = Modifier.fillMaxSize().padding(5.dp),
+                modifier = Modifier.fillMaxSize().padding(if (fills) 0.dp else 5.dp),
             )
         }
     }
